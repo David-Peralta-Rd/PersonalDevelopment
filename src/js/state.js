@@ -31,7 +31,12 @@ export const state = {
     connecting: false,
     syncing: false,
     folderId: null,
+    videosFolderId: null,
+    videoFoldersByCategory: {}, // { morning: folderId, strength: folderId, night: folderId }
     fileId: null,
+    videos: {}, // { "strength::flexiones-tempo": { fileId, name, mimeType, size, modifiedTime } }
+    videoLoadingKey: null,
+    videoUpload: null, // { key, percent, fileName } | null
     lastSyncAt: null,
     dirty: false,
     statusMessage: 'Desconectado · Sesión local en memoria'
@@ -40,7 +45,9 @@ export const state = {
   // Modales activos
   detailExerciseKey: null, // `${categoryId}::${exerciseId}`
   driveModalOpen: false,
-  historyModalOpen: false
+  historyModalOpen: false,
+  helpModalOpen: false,
+  helpTab: 'guide' // 'guide' | 'faq'
 };
 
 export function subscribe(fn) {

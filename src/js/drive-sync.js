@@ -36,8 +36,46 @@ let tokenExpiresAt = 0;
 let gisLoadPromise = null;
 let autoSyncTimer = null;
 
+// Caché en memoria de Blob URLs para reproducir videos privados de Drive sin re-descargar
+const videoBlobUrlCache = new Map(); // fileId -> objectUrl
+const videoLoadPromises = new Map(); // fileId -> Promise<objectUrl>
+
+export const MAX_VIDEO_MB = 100;
+export const RECOMMENDED_VIDEO_MB = 25;
+const ALLOWED_VIDEO_EXTS = ['mp4', 'webm', 'mov', 'm4v'];
+
 export function hasActiveToken() {
   return Boolean(ephemeralAccessToken) && Date.now() < tokenExpiresAt - 15_000;
+}
+
+export function getCachedDriveVideoUrl(fileId) {
+  return fileId ? videoBlobUrlCache.get(fileId) || null : null;
+}
+
+function revokeAllCachedVideos() {
+  for (const url of videoBlobUrlCache.values()) {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      // ignore
+    }
+  }
+  videoBlobUrlCache.clear();
+  videoLoadPromises.clear();
+}
+
+function revokeCachedVideo(fileId) {
+  if (!fileId) return;
+  const existing = videoBlobUrlCache.get(fileId);
+  if (existing) {
+    try {
+      URL.revokeObjectURL(existing);
+    } catch {
+      // ignore
+    }
+    videoBlobUrlCache.delete(fileId);
+  }
+  videoLoadPromises.delete(fileId);
 }
 
 /**
@@ -182,6 +220,7 @@ function loadGisScript() {
 
 /**
  * Inicia sesión temporal con Google Drive (solo para esta pestaña/carga).
+ * Crea automáticamente la carpeta principal, el CSV y las subcarpetas videos/{categoria}.
  */
 export async function connectDriveSession(clientIdOverride = '') {
   const clientId = (clientIdOverride || state.drive.clientId || '').trim();
@@ -225,26 +264,38 @@ export async function connectDriveSession(clientIdOverride = '') {
       connected: true,
       connecting: false,
       syncing: true,
-      statusMessage: 'Conectado · Buscando carpeta y CSV en Drive…'
+      statusMessage: 'Conectado · Preparando carpeta, CSV y subcarpetas de videos…'
     });
 
-    // Ensure dedicated folder & CSV file exist, then load & merge
-    const folderId = await ensureAppFolder(state.drive.folderName);
+    // 1. Ensure main folder & CSV file exist, then load & merge progress
+    const folderId = await ensureFolder(state.drive.folderName, null);
     const { fileId, remoteLogs, created } = await ensureCsvFile(folderId, state.drive.csvFilename);
+
+    // 2. Ensure videos/<categoryId> subfolders exist and index app-uploaded videos
+    const categoryIds = (state.categories || []).map((c) => c.id);
+    const { videosFolderId, videoFoldersByCategory } = await ensureVideoFolders(
+      folderId,
+      categoryIds.length > 0 ? categoryIds : ['morning', 'strength', 'night']
+    );
+    const videosMap = await listDriveVideosMap(videoFoldersByCategory);
+    const videoCount = Object.keys(videosMap).length;
 
     const merged = mergeLogs(remoteLogs, state.logs);
     state.logs = merged;
 
     setDriveState({
       folderId,
+      videosFolderId,
+      videoFoldersByCategory,
+      videos: videosMap,
       fileId,
       connected: true,
       syncing: false,
       dirty: state.logs.length > remoteLogs.length,
       lastSyncAt: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
       statusMessage: created
-        ? `Carpeta "${state.drive.folderName}" y CSV creados en Drive`
-        : `Sincronizado · ${merged.length} registro(s) cargados en esta sesión`
+        ? `Carpeta "${state.drive.folderName}", CSV y carpetas de videos listos en Drive`
+        : `Sincronizado · ${merged.length} reg. y ${videoCount} video(s) en Drive`
     });
 
     // If user already logged sets before connecting, push merged CSV right away
@@ -253,7 +304,7 @@ export async function connectDriveSession(clientIdOverride = '') {
     }
 
     notify();
-    return { folderId, fileId, count: merged.length };
+    return { folderId, fileId, count: merged.length, videoCount };
   } catch (err) {
     setDriveState({
       connecting: false,
@@ -293,11 +344,12 @@ export async function syncLogsToDrive() {
       throw new Error(`Drive rechazó el guardado (${res.status}): ${txt.slice(0, 120)}`);
     }
 
+    const videoCount = Object.keys(state.drive.videos || {}).length;
     setDriveState({
       syncing: false,
       dirty: false,
       lastSyncAt: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
-      statusMessage: `Guardado en Drive (${state.logs.length} filas)`
+      statusMessage: `Guardado en Drive (${state.logs.length} filas · ${videoCount} video(s))`
     });
   } catch (err) {
     setDriveState({
@@ -322,12 +374,216 @@ export function scheduleAutoSync(onError) {
 }
 
 /**
- * Desconecta y revoca el token temporal de memoria.
+ * Re-escanea los videos de Drive en las subcarpetas videos/<categoria>.
+ */
+export async function refreshDriveVideos() {
+  if (!hasActiveToken() || !state.drive.videoFoldersByCategory) return {};
+  const videosMap = await listDriveVideosMap(state.drive.videoFoldersByCategory);
+  setDriveState({ videos: videosMap });
+  return videosMap;
+}
+
+/**
+ * Descarga de forma autenticada un video privado de Drive y devuelve un Blob URL en memoria.
+ */
+export async function fetchDriveVideoObjectUrl(categoryId, exerciseId) {
+  const key = `${categoryId}::${exerciseId}`;
+  const entry = state.drive.videos?.[key];
+  if (!entry || !entry.fileId) return null;
+
+  if (videoBlobUrlCache.has(entry.fileId)) {
+    return videoBlobUrlCache.get(entry.fileId);
+  }
+  if (videoLoadPromises.has(entry.fileId)) {
+    return videoLoadPromises.get(entry.fileId);
+  }
+
+  setDriveState({ videoLoadingKey: key });
+
+  const promise = (async () => {
+    try {
+      const res = await driveFetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(entry.fileId)}?alt=media`
+      );
+      if (!res.ok) {
+        throw new Error(`No se pudo descargar el video desde Drive (${res.status}).`);
+      }
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      videoBlobUrlCache.set(entry.fileId, objectUrl);
+      return objectUrl;
+    } finally {
+      videoLoadPromises.delete(entry.fileId);
+      if (state.drive.videoLoadingKey === key) {
+        setDriveState({ videoLoadingKey: null });
+      }
+    }
+  })();
+
+  videoLoadPromises.set(entry.fileId, promise);
+  return promise;
+}
+
+/**
+ * Sube o reemplaza un video para un ejercicio en PersonalDevelopment_Rutinas/videos/<categoria>/
+ * usando Google Drive Resumable Upload (con barra de progreso real).
+ */
+export async function uploadDriveVideo({ categoryId, exerciseId, file }) {
+  if (!hasActiveToken() || !state.drive.connected) {
+    throw new Error('Conecta primero tu sesión de Google Drive para subir videos.');
+  }
+  if (!file) {
+    throw new Error('No se seleccionó ningún archivo de video.');
+  }
+
+  const ext = extractVideoExtension(file);
+  if (!ALLOWED_VIDEO_EXTS.includes(ext)) {
+    throw new Error('Formato no soportado. Usa .mp4, .webm o .mov.');
+  }
+
+  const sizeMb = file.size / (1024 * 1024);
+  if (sizeMb > MAX_VIDEO_MB) {
+    throw new Error(`El video pesa ${sizeMb.toFixed(1)} MB (máximo permitido: ${MAX_VIDEO_MB} MB).`);
+  }
+
+  const key = `${categoryId}::${exerciseId}`;
+  const existing = state.drive.videos?.[key];
+  let parentFolderId = state.drive.videoFoldersByCategory?.[categoryId];
+  if (!parentFolderId) {
+    const videosFolderId =
+      state.drive.videosFolderId || (await ensureFolder('videos', state.drive.folderId));
+    parentFolderId = await ensureFolder(categoryId, videosFolderId);
+    setDriveState({
+      videosFolderId,
+      videoFoldersByCategory: {
+        ...state.drive.videoFoldersByCategory,
+        [categoryId]: parentFolderId
+      }
+    });
+  }
+
+  const targetName = `${exerciseId}.${ext}`;
+  const mimeType = file.type || (ext === 'webm' ? 'video/webm' : ext === 'mov' ? 'video/quicktime' : 'video/mp4');
+
+  setDriveState({
+    videoUpload: { key, percent: 2, fileName: targetName }
+  });
+
+  try {
+    // Step 1: Start resumable upload session (PATCH if replacing existing file, POST if creating new)
+    const initUrl = existing?.fileId
+      ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.fileId)}?uploadType=resumable&fields=id,name,mimeType,size,modifiedTime`
+      : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,modifiedTime';
+
+    const initMethod = existing?.fileId ? 'PATCH' : 'POST';
+    const metadata = existing?.fileId
+      ? { name: targetName, mimeType }
+      : { name: targetName, mimeType, parents: [parentFolderId] };
+
+    const initRes = await driveFetch(initUrl, {
+      method: initMethod,
+      headers: {
+        'Content-Type': 'application/json; charset=UTF-8',
+        'X-Upload-Content-Type': mimeType,
+        'X-Upload-Content-Length': String(file.size)
+      },
+      body: JSON.stringify(metadata)
+    });
+
+    if (!initRes.ok) {
+      const txt = await initRes.text();
+      throw new Error(`Drive no inició la subida (${initRes.status}): ${txt.slice(0, 120)}`);
+    }
+
+    const uploadUrl = initRes.headers.get('Location');
+    if (!uploadUrl) {
+      throw new Error('Drive no devolvió la URL de subida resumable.');
+    }
+
+    // Step 2: Upload binary file with XHR for real upload progress events
+    const uploadedMeta = await uploadBinaryWithProgress(uploadUrl, file, mimeType, (percent) => {
+      setDriveState({
+        videoUpload: { key, percent, fileName: targetName }
+      });
+    });
+
+    // Revoke previous Blob URL if replacing and cache the newly uploaded file directly in RAM
+    if (existing?.fileId) {
+      revokeCachedVideo(existing.fileId);
+    }
+    const localBlobUrl = URL.createObjectURL(file);
+    videoBlobUrlCache.set(uploadedMeta.id, localBlobUrl);
+
+    const updatedVideos = {
+      ...(state.drive.videos || {}),
+      [key]: {
+        fileId: uploadedMeta.id,
+        name: uploadedMeta.name || targetName,
+        mimeType: uploadedMeta.mimeType || mimeType,
+        size: Number(uploadedMeta.size) || file.size,
+        modifiedTime: uploadedMeta.modifiedTime || new Date().toISOString()
+      }
+    };
+
+    setDriveState({
+      videos: updatedVideos,
+      videoUpload: null,
+      statusMessage: `Video "${targetName}" guardado en Drive (${Object.keys(updatedVideos).length} total)`
+    });
+
+    return {
+      fileId: uploadedMeta.id,
+      sizeMb,
+      isHeavy: sizeMb > RECOMMENDED_VIDEO_MB
+    };
+  } catch (err) {
+    setDriveState({ videoUpload: null });
+    throw err;
+  }
+}
+
+/**
+ * Envía a la papelera de Drive el video de un ejercicio (reversible desde Drive).
+ */
+export async function deleteDriveVideo(categoryId, exerciseId) {
+  if (!hasActiveToken() || !state.drive.connected) {
+    throw new Error('Conecta primero tu sesión de Google Drive.');
+  }
+  const key = `${categoryId}::${exerciseId}`;
+  const entry = state.drive.videos?.[key];
+  if (!entry?.fileId) return;
+
+  const res = await driveFetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(entry.fileId)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trashed: true })
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`No se pudo eliminar el video en Drive (${res.status}).`);
+  }
+
+  revokeCachedVideo(entry.fileId);
+  const nextVideos = { ...(state.drive.videos || {}) };
+  delete nextVideos[key];
+
+  setDriveState({
+    videos: nextVideos,
+    statusMessage: `Video enviado a la papelera de Drive (${Object.keys(nextVideos).length} activo(s))`
+  });
+}
+
+/**
+ * Desconecta y revoca el token temporal y todos los Blob URLs en memoria.
  */
 export function disconnectDriveSession() {
   const tokenToRevoke = ephemeralAccessToken;
   ephemeralAccessToken = null;
   tokenExpiresAt = 0;
+
+  revokeAllCachedVideos();
 
   if (tokenToRevoke && window.google?.accounts?.oauth2?.revoke) {
     try {
@@ -342,6 +598,11 @@ export function disconnectDriveSession() {
     connecting: false,
     syncing: false,
     folderId: null,
+    videosFolderId: null,
+    videoFoldersByCategory: {},
+    videos: {},
+    videoLoadingKey: null,
+    videoUpload: null,
     fileId: null,
     statusMessage: 'Desconectado · Sesión cerrada en memoria'
   });
@@ -390,30 +651,111 @@ async function driveFetch(url, options = {}) {
   });
 }
 
-async function ensureAppFolder(folderName) {
+async function ensureFolder(folderName, parentId = null) {
   const safeName = folderName.replace(/'/g, "\\'");
-  const q = `mimeType='application/vnd.google-apps.folder' and name='${safeName}' and trashed=false`;
+  const parentFilter = parentId ? ` and '${parentId}' in parents` : '';
+  const q = `mimeType='application/vnd.google-apps.folder' and name='${safeName}'${parentFilter} and trashed=false`;
   const listRes = await driveFetch(
     `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=5`
   );
-  if (!listRes.ok) throw new Error(`Error buscando carpeta en Drive (${listRes.status})`);
+  if (!listRes.ok) throw new Error(`Error buscando carpeta "${folderName}" en Drive (${listRes.status})`);
   const data = await listRes.json();
 
   if (data.files && data.files.length > 0) {
     return data.files[0].id;
   }
 
+  const body = {
+    name: folderName,
+    mimeType: 'application/vnd.google-apps.folder'
+  };
+  if (parentId) body.parents = [parentId];
+
   const createRes = await driveFetch('https://www.googleapis.com/drive/v3/files', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      name: folderName,
-      mimeType: 'application/vnd.google-apps.folder'
-    })
+    body: JSON.stringify(body)
   });
-  if (!createRes.ok) throw new Error(`Error creando carpeta en Drive (${createRes.status})`);
+  if (!createRes.ok) throw new Error(`Error creando carpeta "${folderName}" en Drive (${createRes.status})`);
   const created = await createRes.json();
   return created.id;
+}
+
+async function ensureVideoFolders(rootFolderId, categoryIds) {
+  const videosFolderId = await ensureFolder('videos', rootFolderId);
+  const videoFoldersByCategory = {};
+  for (const catId of categoryIds) {
+    videoFoldersByCategory[catId] = await ensureFolder(catId, videosFolderId);
+  }
+  return { videosFolderId, videoFoldersByCategory };
+}
+
+async function listDriveVideosMap(videoFoldersByCategory) {
+  const map = {};
+  const entries = Object.entries(videoFoldersByCategory || {});
+
+  await Promise.all(
+    entries.map(async ([categoryId, folderId]) => {
+      const q = `'${folderId}' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'`;
+      const res = await driveFetch(
+        `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,mimeType,size,modifiedTime)&pageSize=100`
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      for (const file of data.files || []) {
+        const baseId = String(file.name || '').replace(/\.[^.]+$/, '');
+        if (!baseId) continue;
+        map[`${categoryId}::${baseId}`] = {
+          fileId: file.id,
+          name: file.name,
+          mimeType: file.mimeType || 'video/mp4',
+          size: Number(file.size) || 0,
+          modifiedTime: file.modifiedTime || ''
+        };
+      }
+    })
+  );
+
+  return map;
+}
+
+function extractVideoExtension(file) {
+  const nameMatch = String(file.name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  if (nameMatch) return nameMatch[1];
+  if (file.type === 'video/webm') return 'webm';
+  if (file.type === 'video/quicktime') return 'mov';
+  return 'mp4';
+}
+
+function uploadBinaryWithProgress(uploadUrl, file, mimeType, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', uploadUrl, true);
+    xhr.setRequestHeader('Content-Type', mimeType);
+
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && onProgress) {
+        const pct = Math.min(99, Math.max(3, Math.round((evt.loaded / evt.total) * 100)));
+        onProgress(pct);
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(JSON.parse(xhr.responseText));
+        } catch {
+          reject(new Error('Drive completó la subida pero devolvió una respuesta inesperada.'));
+        }
+      } else {
+        reject(new Error(`Error subiendo el video (${xhr.status}).`));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error('Error de red durante la subida del video a Drive.'));
+    xhr.onabort = () => reject(new Error('Subida cancelada.'));
+    xhr.send(file);
+  });
 }
 
 async function ensureCsvFile(folderId, filename) {
