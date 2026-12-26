@@ -1,5 +1,5 @@
 /**
- * Centro de Ayuda, Guía paso a paso para Google Drive y Preguntas Frecuentes (FAQ).
+ * Centro de Ayuda, Guía paso a paso (Modo Local, Personalización y Google Drive) y FAQ.
  */
 
 export function renderHelpModal({ isOpen, activeTab = 'guide', driveConfig = {} }) {
@@ -9,20 +9,21 @@ export function renderHelpModal({ isOpen, activeTab = 'guide', driveConfig = {} 
 
   const folderName = driveConfig.folderName || 'PersonalDevelopment_Rutinas';
   const csvName = driveConfig.csvFilename || 'progreso_rutinas.csv';
+  const cfgName = driveConfig.configFilename || 'config_personal.json';
   const originHint = typeof window !== 'undefined' ? window.location.origin : 'https://david-peralta-rd.github.io';
 
   return `
     <div class="modal-backdrop is-open" id="help-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-modal-title" data-backdrop="help">
       <div class="modal-window math-panel" style="width:min(820px,100%);">
         <span class="math-vertex math-vertex--tl">DOCS · GUÍA DE USO & FAQ</span>
-        <span class="math-vertex math-vertex--tr">DRIVE · VIDEOS · TOML</span>
+        <span class="math-vertex math-vertex--tr">CSV · CONFIG · VIDEOS · DRIVE</span>
 
         <div class="modal-scroll">
           <div class="modal-header">
             <div>
               <h2 class="modal-title" id="help-modal-title">Centro de Ayuda y Guías</h2>
               <p class="card-subtitle">
-                Todo lo que necesitas para conectar Google Drive, subir tus propios videos de ejercicios y aprovechar la rutina sin servidor.
+                Aprende a personalizar tus bloques (Mañana / Tarde / Noche), vincular videos por ID desde tu dispositivo y conectar Google Drive de forma opcional.
               </p>
             </div>
             <button type="button" class="btn btn--sm btn--ghost" data-action="close-modals" id="btn-close-help">Cerrar ✕</button>
@@ -37,7 +38,7 @@ export function renderHelpModal({ isOpen, activeTab = 'guide', driveConfig = {} 
               class="help-tab-btn ${activeTab === 'guide' ? 'is-active' : ''}"
               data-action="select-help-tab"
               data-tab="guide"
-            >1. Guía paso a paso (Drive y Videos)</button>
+            >1. Guía paso a paso (Personalizar, Videos y Drive)</button>
             <button
               type="button"
               role="tab"
@@ -51,8 +52,8 @@ export function renderHelpModal({ isOpen, activeTab = 'guide', driveConfig = {} 
 
           ${
             activeTab === 'guide'
-              ? renderStepByStepGuide({ folderName, csvName, originHint })
-              : renderFaqSection({ folderName, csvName })
+              ? renderStepByStepGuide({ folderName, csvName, cfgName, originHint })
+              : renderFaqSection({ folderName, csvName, cfgName })
           }
         </div>
       </div>
@@ -60,15 +61,15 @@ export function renderHelpModal({ isOpen, activeTab = 'guide', driveConfig = {} 
   `;
 }
 
-function renderStepByStepGuide({ folderName, csvName, originHint }) {
+function renderStepByStepGuide({ folderName, csvName, cfgName, originHint }) {
   return `
     <div class="help-body">
       <div class="help-callout">
-        <strong>Regla de oro para tus videos en Google Drive:</strong>
+        <strong>Dos formas gratuitas de usar esta página</strong>
         <span>
-          Por privacidad y seguridad de Google (<code>drive.file</code>), esta página solo puede reproducir videos que hayan sido
-          <strong>subidos desde el botón "Subir mi video a Drive" dentro de cada ejercicio</strong>.
-          Si arrastras un archivo manualmente desde la web de Drive, Google lo oculta a esta página.
+          <strong>Modo local inmediato (sin cuentas):</strong> personaliza tus bloques en <strong>⚙ Configurar</strong>, exporta/importa tu <code>${escapeHtml(csvName)}</code> y <code>${escapeHtml(cfgName)}</code>, y vincula tu carpeta local de videos por <code>id</code>.
+          <br />
+          <strong>Modo Google Drive (opcional):</strong> conecta tu propio OAuth Client ID para sincronizar automáticamente CSV, configuración personal y videos en tu Drive (subidos desde la página con <code>drive.file</code>).
         </span>
       </div>
 
@@ -76,12 +77,14 @@ function renderStepByStepGuide({ folderName, csvName, originHint }) {
         <article class="help-step-card">
           <div class="help-step-num">01</div>
           <div>
-            <h3>Prepara tu Google OAuth Client ID (una sola vez, gratis)</h3>
+            <h3>Personaliza Mañana, Tarde/Fuerza, Noche y tus propios ejercicios</h3>
+            <p class="help-text">
+              Pulsa <strong>⚙ Configurar</strong> en la barra superior para adaptar la página a tu propia rutina sin tocar código:
+            </p>
             <ol class="guide-list">
-              <li>Entra a <strong>Google Cloud Console</strong>, crea un proyecto gratuito y habilita la <strong>Google Drive API</strong>.</li>
-              <li>En <em>Pantalla de consentimiento OAuth</em> selecciona <strong>Externo</strong> y agrega tu correo en <em>Usuarios de prueba</em> (no requiere tarjeta).</li>
-              <li>En <em>Credenciales → Crear credenciales → ID de cliente OAuth → Aplicación web</em>, añade en <strong>Orígenes de JavaScript autorizados</strong>: <code>${escapeHtml(originHint)}</code> y <code>https://david-peralta-rd.github.io</code>.</li>
-              <li>Copia el <strong>Client ID</strong> (sin Client Secret) y pégalo en <code>src/config/app.toml</code> o en el panel <strong>Drive · Conectar</strong>.</li>
+              <li>En <strong>Bloques y Horarios</strong> cambia nombres, títulos y horas de inicio/fin de cada bloque.</li>
+              <li>En <strong>Ejercicios y Tiempos</strong> ajusta series, repeticiones, segundos, descansos, tempo, días o oculta ejercicios que no hagas.</li>
+              <li>En <strong>+ Crear Ejercicio</strong> añade tus propios ejercicios en Mañana, Tarde/Fuerza o Noche con su <code>id</code> y video vinculado.</li>
             </ol>
           </div>
         </article>
@@ -89,90 +92,80 @@ function renderStepByStepGuide({ folderName, csvName, originHint }) {
         <article class="help-step-card">
           <div class="help-step-num">02</div>
           <div>
-            <h3>Conecta tu sesión temporal al empezar a entrenar</h3>
+            <h3>Vincula tus videos fácilmente por ID</h3>
             <p class="help-text">
-              Pulsa <strong>Drive · Conectar</strong> en la barra superior y autoriza tu cuenta de Google.
-              La página creará automáticamente esta estructura en tu Drive (sin que tengas que crear ninguna carpeta a mano):
+              Cada ejercicio tiene un <code>id</code> único (por ejemplo <code>flexiones-tempo</code>). Existen 3 vías compatibles:
             </p>
-            <pre class="help-tree mono">${escapeHtml(folderName)}/
-├── ${escapeHtml(csvName)}
-└── videos/
-    ├── morning/
-    ├── strength/
-    └── night/</pre>
-            <p class="help-text">
-              Al conectar, tu historial CSV y el índice de tus videos subidos se cargan al instante para toda la sesión.
-            </p>
+            <ul class="guide-list">
+              <li><strong>Carpeta local (sin subir nada):</strong> en <strong>Datos / CSV → 📂 Vincular carpeta local</strong>, elige tu carpeta con archivos <code>&lt;id&gt;.mp4</code> (o subcarpetas <code>morning/</code>, <code>strength/</code>, <code>night/</code>) y se emparejan solos para la sesión.</li>
+              <li><strong>Video puntual:</strong> dentro de <strong>Detalles</strong> de cualquier ejercicio puedes elegir un clip local o subirlo a tu Google Drive.</li>
+              <li><strong>Videos en el repositorio:</strong> si haces fork del proyecto, coloca clips livianos en <code>src/media/videos/&lt;bloque&gt;/&lt;id&gt;.mp4</code>.</li>
+            </ul>
           </div>
         </article>
 
         <article class="help-step-card">
           <div class="help-step-num">03</div>
           <div>
-            <h3>Sube y reproduce tus propios videos desde cada ejercicio</h3>
+            <h3>Opcional: conecta tu propio Google Drive (sesión temporal)</h3>
             <ol class="guide-list">
-              <li>Abre cualquier ejercicio tocando el botón <strong>Detalles</strong>.</li>
-              <li>En la barra inferior del visor pulsa <strong>☁ Subir mi video a Drive</strong> y elige un clip corto (<code>.mp4</code> o <code>.webm</code>, idealmente de 5–20s y menor a 25 MB).</li>
-              <li>La página lo guarda automáticamente en <code>${escapeHtml(folderName)}/videos/&lt;bloque&gt;/&lt;id&gt;.mp4</code> y lo reproduce al instante en bucle silencioso con pausa, velocidades (<code>0.5×–1.25×</code>) y modo espejo.</li>
-              <li>Cuando quieras cambiarlo o quitarlo, usa <strong>↻ Reemplazar</strong> o <strong>Quitar de Drive</strong> desde ese mismo ejercicio.</li>
+              <li>En <strong>Google Cloud Console</strong> crea un proyecto gratis y habilita <strong>Google Drive API</strong>.</li>
+              <li>En <em>Pantalla de consentimiento OAuth</em> elige <strong>Externo</strong> y añade tu correo en <em>Usuarios de prueba</em>.</li>
+              <li>Crea un <strong>ID de cliente OAuth → Aplicación web</strong> y agrega en <em>Orígenes de JavaScript autorizados</em>: <code>${escapeHtml(originHint)}</code> y <code>https://david-peralta-rd.github.io</code>.</li>
+              <li>Pega el Client ID en <strong>Datos / CSV → Google Drive Opcional</strong> y pulsa <strong>Conectar</strong>.</li>
             </ol>
-          </div>
-        </article>
-
-        <article class="help-step-card">
-          <div class="help-step-num">04</div>
-          <div>
-            <h3>Entrena y guarda tu progreso</h3>
-            <p class="help-text">
-              Cada serie registrada con <strong>+1</strong> o desde el modo <strong>▶ Entrenar</strong> se sincroniza automáticamente con tu archivo <code>${escapeHtml(csvName)}</code> en Drive (compatible con Excel y Google Sheets). Cuando termines o recargues la página, la sesión se cierra de forma segura.
-            </p>
+            <p class="help-text" style="margin-top:8px;">La app crea y sincroniza automáticamente esta estructura en tu Drive:</p>
+            <pre class="help-tree mono">${escapeHtml(folderName)}/
+├── ${escapeHtml(csvName)}          (tu progreso diario)
+├── ${escapeHtml(cfgName)}        (tus títulos, horarios, tiempos y ejercicios)
+└── videos/
+    ├── morning/
+    ├── strength/
+    └── night/</pre>
           </div>
         </article>
       </div>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
-        <button type="button" class="btn btn--primary" data-action="open-drive">Abrir panel de Google Drive</button>
-        <button type="button" class="btn btn--ghost" data-action="select-help-tab" data-tab="faq">Ver Preguntas Frecuentes →</button>
+        <button type="button" class="btn btn--primary" data-action="open-config">⚙ Abrir Configurar Rutina</button>
+        <button type="button" class="btn btn--ghost" data-action="open-data">Abrir Datos / CSV y Drive</button>
+        <button type="button" class="btn btn--ghost" data-action="select-help-tab" data-tab="faq">Ver FAQ →</button>
       </div>
     </div>
   `;
 }
 
-function renderFaqSection({ folderName, csvName }) {
+function renderFaqSection({ folderName, csvName, cfgName }) {
   const faqs = [
     {
-      q: '¿Cómo puedo ver los videos que ya subí a Google Drive?',
-      a: `Solo pulsa <strong>Drive · Conectar</strong> al abrir la página. Automáticamente se escanean las subcarpetas <code>${escapeHtml(folderName)}/videos/morning</code>, <code>strength</code> y <code>night</code>. Los ejercicios que tengan un video guardado mostrarán la etiqueta verde <strong>☁ Video en Drive</strong>; al tocar <strong>Detalles</strong> el video se descarga en memoria y empieza a reproducirse en bucle silencioso.`,
+      q: '¿Cómo guardo mis títulos, horarios y ejercicios propios si no uso Google Drive?',
+      a: `En <strong>⚙ Configurar</strong> o en <strong>Datos / CSV</strong> pulsa <strong>↓ Exportar JSON</strong> para guardar tu archivo <code>${escapeHtml(cfgName)}</code>. Cuando vuelvas a entrar desde cualquier dispositivo, impórtalo con <strong>↑ Importar JSON</strong> y se restaurarán todos tus horarios, bloques y ejercicios personalizados.`,
       open: true
     },
     {
-      q: '¿Por qué no aparece un video si lo subí manualmente desde la web o app de Google Drive?',
-      a: `Esta app utiliza el permiso mínimo de privacidad <code>drive.file</code>. Con este permiso, Google solo permite que la página lea los archivos que fueron <strong>creados o subidos desde la propia página</strong>, garantizando que nunca pueda espiar el resto de tus archivos personales en Drive. Si ya tienes un video en tu computadora o celular, súbelo usando el botón <strong>☁ Subir mi video a Drive</strong> dentro de <strong>Detalles</strong> del ejercicio.`,
+      q: '¿Cómo puedo ver los videos que subí a Google Drive?',
+      a: `Al conectar tu sesión en <strong>Datos / CSV → Google Drive Opcional</strong>, la página lee automáticamente <code>${escapeHtml(cfgName)}</code>, <code>${escapeHtml(csvName)}</code> y escanea <code>${escapeHtml(folderName)}/videos/{morning,strength,night}/</code>. Los ejercicios con video mostrarán <strong>☁ Video en Drive</strong> y se reproducirán en bucle al abrir <strong>Detalles</strong>.`,
       open: true
     },
     {
-      q: '¿Por qué debo volver a conectar Google Drive si recargo la página?',
-      a: `Al ser una página 100% estática en GitHub Pages sin servidor ni base de datos, el token de acceso de Google vive <strong>exclusivamente en la memoria RAM de tu pestaña</strong> (nunca se guarda en cookies ni en <code>localStorage</code>). Si recargas o cierras la pestaña, la sesión se destruye por seguridad; reconectar toma solo un clic.`
+      q: '¿Por qué debo subir mis videos de Drive desde la página y no arrastrándolos en Drive?',
+      a: `Por privacidad usamos el permiso mínimo <code>drive.file</code>: Google solo permite que la página vea los archivos creados o subidos por la propia página, impidiendo que acceda al resto de tu Drive. Sube tus videos desde el botón <strong>☁ Subir a Drive</strong> dentro de <strong>Detalles</strong> o al crear un ejercicio en <strong>⚙ Configurar</strong>.`
     },
     {
-      q: '¿Qué formato y peso de video recomiendan para que cargue rápido?',
-      a: `El formato más compatible en celular y PC es <strong>MP4 (H.264)</strong> o <strong>WebM</strong>. Como los videos privados de Drive se descargan en memoria para reproducirse sin hacerlos públicos, lo ideal son clips cortos en bucle de <strong>5 a 20 segundos</strong> y menos de <strong>25 MB</strong> (límite máximo: 100 MB).`
+      q: '¿Cómo funciona la carpeta local de videos sin Google Drive?',
+      a: `En <strong>Datos / CSV</strong> pulsa <strong>📂 Vincular carpeta local</strong> y selecciona la carpeta de tu dispositivo donde guardas tus clips nombrados con el <code>id</code> del ejercicio (ej. <code>gato-camello.mp4</code> o dentro de subcarpetas <code>morning/</code>, <code>strength/</code>, <code>night/</code>). No se sube nada a internet y la reproducción es instantánea durante la sesión.`
     },
     {
-      q: '¿Qué pasa si elimino un video desde la página?',
-      a: `Por seguridad no se borra de forma irreversible: la página lo envía a la <strong>Papelera de Google Drive</strong>, así que podrías restaurarlo desde Drive si cambias de opinión. Inmediatamente después, el ejercicio volverá a mostrar el video local (si existe) o el diagrama matemático animado de tempo.`
+      q: '¿Cuál es el orden de prioridad si un ejercicio tiene varias fuentes de video?',
+      a: `<strong>1) Video local cargado en esta sesión</strong> → <strong>2) Video en Google Drive</strong> (si la sesión está conectada) → <strong>3) Video incluido en el repositorio</strong> (<code>src/media/videos/</code>) → <strong>4) Diagrama matemático animado de tempo/respiración</strong>.`
     },
     {
-      q: '¿Puedo usar la página sin Google Drive o sin internet?',
-      a: `Sí. La app es una <strong>PWA instalable</strong> que funciona offline con tus rutinas <code>.toml</code> y diagramas animados de tempo. Además, en el panel de <strong>Drive</strong> o en <strong>Registro</strong> siempre puedes descargar e importar manualmente tu archivo <code>${escapeHtml(csvName)}</code> para abrirlo en Excel o Google Sheets.`
+      q: '¿Qué formato y tamaño de video recomiendan?',
+      a: `<strong>MP4 (H.264)</strong> o <strong>WebM</strong> en clips cortos sin audio (5 a 20 segundos, idealmente menores a <strong>25 MB</strong>; límite de subida a Drive: 100 MB).`
     },
     {
-      q: '¿Cuál es la prioridad si existen videos en Drive y también videos locales en el proyecto?',
-      a: `El orden de prioridad es: <strong>1) Tu video personal en Google Drive</strong> (si la sesión está conectada), <strong>2) Video local del repositorio</strong> en <code>src/media/videos/&lt;bloque&gt;/</code>, y <strong>3) Diagrama geométrico animado de tempo/respiración</strong>.`
-    },
-    {
-      q: '¿Cómo edito los ejercicios o cambio los días de cada rutina?',
-      a: `Cada ejercicio es un archivo individual en <code>src/routines/01-morning/</code>, <code>02-strength/</code> o <code>03-night/</code>. Puedes modificar <code>order</code>, <code>enabled</code>, <code>days</code>, <code>sets</code>, <code>reps</code> o <code>tempo</code> directamente en su archivo <code>.toml</code> y al hacer <code>git push</code> GitHub Actions actualiza el sitio automáticamente.`
+      q: '¿Por qué se cierra la sesión de Google Drive al recargar la página?',
+      a: `Al no tener backend ni base de datos, el token de acceso y la caché de reproducción viven únicamente en la memoria RAM de la pestaña. Recargar libera todo por seguridad; reconectar vuelve a cargar tu CSV, configuración y videos en segundos.`
     }
   ];
 
@@ -192,7 +185,7 @@ function renderFaqSection({ folderName, csvName }) {
       </div>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
-        <button type="button" class="btn btn--primary" data-action="open-drive">Ir a conectar Google Drive</button>
+        <button type="button" class="btn btn--primary" data-action="open-data">Ir a Datos / CSV y Drive</button>
         <button type="button" class="btn btn--ghost" data-action="select-help-tab" data-tab="guide">← Volver a la guía paso a paso</button>
       </div>
     </div>
