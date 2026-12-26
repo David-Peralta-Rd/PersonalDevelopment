@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-26T20:38:00.003Z",
+  "configFile": "src/config/app.toml",
+  "categories": [
+    {
+      "id": "morning",
+      "folder": "01-morning",
+      "order": 1,
+      "metaFile": "src/routines/01-morning/_category.toml",
+      "exercises": [
+        {
+          "id": "respiracion-diafragmatica",
+          "file": "src/routines/01-morning/01-respiracion-diafragmatica.toml",
+          "order": 1,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/morning/respiracion-diafragmatica.mp4"
+        },
+        {
+          "id": "gato-camello",
+          "file": "src/routines/01-morning/02-gato-camello.toml",
+          "order": 2,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/morning/gato-camello.mp4"
+        },
+        {
+          "id": "movilidad-toracica",
+          "file": "src/routines/01-morning/03-movilidad-toracica.toml",
+          "order": 3,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/morning/movilidad-toracica.mp4"
+        },
+        {
+          "id": "apertura-cadera-90-90",
+          "file": "src/routines/01-morning/04-apertura-cadera-90-90.toml",
+          "order": 4,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/morning/apertura-cadera-90-90.mp4"
+        },
+        {
+          "id": "sentadilla-profunda-flujo",
+          "file": "src/routines/01-morning/05-sentadilla-profunda-flujo.toml",
+          "order": 5,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/morning/sentadilla-profunda-flujo.mp4"
+        }
+      ]
+    },
+    {
+      "id": "strength",
+      "folder": "02-strength",
+      "order": 2,
+      "metaFile": "src/routines/02-strength/_category.toml",
+      "exercises": [
+        {
+          "id": "flexiones-tempo",
+          "file": "src/routines/02-strength/01-flexiones-tempo.toml",
+          "order": 1,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/strength/flexiones-tempo.mp4"
+        },
+        {
+          "id": "remo-mancuerna",
+          "file": "src/routines/02-strength/02-remo-mancuerna.toml",
+          "order": 2,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/strength/remo-mancuerna.mp4"
+        },
+        {
+          "id": "sentadilla-bulgara",
+          "file": "src/routines/02-strength/03-sentadilla-bulgara.toml",
+          "order": 3,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/strength/sentadilla-bulgara.mp4"
+        },
+        {
+          "id": "press-hombro-mancuernas",
+          "file": "src/routines/02-strength/04-press-hombro-mancuernas.toml",
+          "order": 4,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/strength/press-hombro-mancuernas.mp4"
+        },
+        {
+          "id": "peso-muerto-rumano",
+          "file": "src/routines/02-strength/05-peso-muerto-rumano.toml",
+          "order": 5,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/strength/peso-muerto-rumano.mp4"
+        },
+        {
+          "id": "plancha-hollow-core",
+          "file": "src/routines/02-strength/06-plancha-hollow-core.toml",
+          "order": 6,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/strength/plancha-hollow-core.mp4"
+        }
+      ]
+    },
+    {
+      "id": "night",
+      "folder": "03-night",
+      "order": 3,
+      "metaFile": "src/routines/03-night/_category.toml",
+      "exercises": [
+        {
+          "id": "descompresion-lumbar-rodillas",
+          "file": "src/routines/03-night/01-descompresion-lumbar-rodillas.toml",
+          "order": 1,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/night/descompresion-lumbar-rodillas.mp4"
+        },
+        {
+          "id": "estiramiento-psoas-suave",
+          "file": "src/routines/03-night/02-estiramiento-psoas-suave.toml",
+          "order": 2,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/night/estiramiento-psoas-suave.mp4"
+        },
+        {
+          "id": "torsion-espinal-supina",
+          "file": "src/routines/03-night/03-torsion-espinal-supina.toml",
+          "order": 3,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/night/torsion-espinal-supina.mp4"
+        },
+        {
+          "id": "piernas-en-pared",
+          "file": "src/routines/03-night/04-piernas-en-pared.toml",
+          "order": 4,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/night/piernas-en-pared.mp4"
+        },
+        {
+          "id": "respiracion-4-7-8",
+          "file": "src/routines/03-night/05-respiracion-4-7-8.toml",
+          "order": 5,
+          "enabled": true,
+          "videoExists": false,
+          "videoPath": "src/media/videos/night/respiracion-4-7-8.mp4"
+        }
+      ]
+    }
+  ]
+}
