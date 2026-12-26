@@ -1,0 +1,12 @@
+id = "night"
+order = 3
+name = "Noche"
+title = "Descompresión Nocturna"
+subtitle = "Libera tensión acumulada, baja pulsaciones y prepara sueño profundo"
+time_window = "20:00 — 05:00"
+start_hour = 20
+end_hour = 5
+accent = "indigo"
+formula = "ψ(t) = e^(-λt)·sin(ωt)"
+axis_label = "BLK-03 · PM"
+estimated_minutes = 10

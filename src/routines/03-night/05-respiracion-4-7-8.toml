@@ -1,0 +1,43 @@
+id = "respiracion-4-7-8"
+name = "Respiración Parasimpática 4-7-8"
+subtitle = "Freno vagal para reducir ritmo cardíaco e inducir el sueño"
+order = 5
+enabled = true
+
+days = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"]
+split = "Recuperación nocturna"
+
+mode = "time"
+sets = 1
+reps = ""
+duration_sec = 114
+rest_sec = 0
+
+tempo = "4-7-8-0"
+difficulty = "Inicial"
+equipment = ["Ninguno (en cama o colchoneta)"]
+track_weight = false
+default_weight_kg = 0
+
+muscles_primary = ["Diafragma", "Sistema nervioso parasimpático"]
+muscles_secondary = ["Cuello", "Mandíbula"]
+
+breathing = "Inhala silencioso por la nariz 4s · Retén suave 7s · Exhala continuo por boca o nariz en 8s (6 ciclos)."
+cues = [
+  "Apoya la punta de la lengua suavemente detrás de los dientes superiores.",
+  "Inhala por la nariz contando 4 segundos sin forzar el pecho.",
+  "Retén el aire 7 segundos manteniendo hombros y rostro completamente sueltos.",
+  "Exhala largo y continuo durante 8 segundos vaciando toda la tensión del día."
+]
+common_mistakes = [
+  "Retener con tensión en la garganta o marearse por forzar (si 4-7-8 se siente largo, usa 3-5-6)."
+]
+
+[media]
+video = "src/media/videos/night/respiracion-4-7-8.mp4"
+poster = ""
+aspect = "16/9"
+
+[visual]
+pattern = "breath"
+formula = "T = 4s + 7s + 8s = 19s"

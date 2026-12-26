@@ -1,0 +1,32 @@
+# ==============================================================================
+# Configuración General — PersonalDevelopment
+# ==============================================================================
+# Edita este archivo para ajustar horarios, metas diarias o tu Client ID
+# de Google Drive (OAuth 2.0 en navegador, sin backend).
+
+[app]
+title = "AXION · Rutina Personal"
+subtitle = "Sistema diario de movimiento, fuerza y recuperación"
+language = "es"
+default_rest_sec = 60
+
+[schedule]
+# Horarios usados para resaltar automáticamente el bloque recomendado del día
+morning_start = 5
+morning_end = 12
+strength_start = 12
+strength_end = 20
+night_start = 20
+night_end = 5
+
+[audio]
+enabled_by_default = true
+volume = 0.25
+
+[google_drive]
+# Pega aquí tu OAuth 2.0 Web Client ID de Google Cloud Console para activar
+# la conexión de sesión única con Google Drive sin backend.
+# Ejemplo: "1234567890-abcdefg.apps.googleusercontent.com"
+client_id = ""
+folder_name = "PersonalDevelopment_Rutinas"
+csv_filename = "progreso_rutinas.csv"

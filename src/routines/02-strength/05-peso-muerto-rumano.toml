@@ -1,0 +1,44 @@
+id = "peso-muerto-rumano"
+name = "Peso Muerto Rumano con Mancuernas"
+subtitle = "Bisagra de cadera para cadena posterior blindada"
+order = 5
+enabled = true
+
+days = ["mar", "jue", "sab"]
+split = "Cadena Posterior"
+
+mode = "reps"
+sets = 4
+reps = "10-12"
+duration_sec = 0
+rest_sec = 90
+
+tempo = "3-1-1-0"
+difficulty = "Intermedio"
+equipment = ["Mancuernas"]
+track_weight = true
+default_weight_kg = 16
+
+muscles_primary = ["Isquiotibiales", "Glúteo mayor"]
+muscles_secondary = ["Erectores espinales", "Antebrazos"]
+
+breathing = "Inhala y activa abdomen antes de llevar la cadera atrás; exhala al extender cadera arriba."
+cues = [
+  "Sostén las mancuernas pegadas a los muslos con hombros retraídos y firmes.",
+  "Desbloquea suavemente las rodillas (15°) y empuja la cadera horizontalmente hacia atrás.",
+  "Desliza las mancuernas rozando piernas hasta sentir tensión máxima en isquiotibiales.",
+  "Empuja la cadera hacia adelante contrayendo glúteos sin hiperextender la lumbar."
+]
+common_mistakes = [
+  "Redondear la espalda baja por intentar bajar las mancuernas hasta el suelo.",
+  "Alejar las mancuernas del cuerpo en lugar de mantenerlas pegadas a las piernas."
+]
+
+[media]
+video = "src/media/videos/strength/peso-muerto-rumano.mp4"
+poster = ""
+aspect = "16/9"
+
+[visual]
+pattern = "pendulum"
+formula = "M = F·L·sin(α)"

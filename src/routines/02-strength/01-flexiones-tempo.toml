@@ -1,0 +1,45 @@
+id = "flexiones-tempo"
+name = "Flexiones con Tempo Controlado"
+subtitle = "Empuje horizontal con control excéntrico y tensión mecánica"
+order = 1
+enabled = true
+
+days = ["lun", "mie", "vie"]
+split = "Empuje"
+
+mode = "reps"
+sets = 4
+reps = "10-12"
+duration_sec = 0
+rest_sec = 75
+
+tempo = "3-1-1-0"
+difficulty = "Intermedio"
+equipment = ["Peso corporal"]
+track_weight = false
+default_weight_kg = 0
+
+muscles_primary = ["Pectoral mayor", "Tríceps"]
+muscles_secondary = ["Deltoides anterior", "Core"]
+
+breathing = "Inhala durante los 3 segundos de descenso; exhala firme al empujar hacia arriba."
+cues = [
+  "Manos ligeramente más abiertas que los hombros con dedos activos contra el suelo.",
+  "Mantén los codos a ~45° respecto al torso (forma de flecha, no en T).",
+  "Contrae glúteos y abdomen formando una línea rígida de cabeza a talones.",
+  "Baja en 3 segundos hasta rozar el suelo con el pecho y haz pausa de 1s abajo."
+]
+common_mistakes = [
+  "Dejar caer la cadera o arquear la zona lumbar.",
+  "Abrir los codos a 90° generando estrés en el hombro.",
+  "Recortar el rango sin bajar el pecho con control."
+]
+
+[media]
+video = "src/media/videos/strength/flexiones-tempo.mp4"
+poster = ""
+aspect = "16/9"
+
+[visual]
+pattern = "wave"
+formula = "W = ∫ F·dx"

@@ -1,0 +1,44 @@
+id = "plancha-hollow-core"
+name = "Plancha Hollow Isométrica"
+subtitle = "Estabilidad anti-extensión y control total del tronco"
+order = 6
+enabled = true
+
+days = ["lun", "mar", "mie", "jue", "vie", "sab"]
+split = "Core"
+
+mode = "time"
+sets = 3
+reps = ""
+duration_sec = 40
+rest_sec = 45
+
+tempo = "1-4-1-0"
+difficulty = "Intermedio"
+equipment = ["Colchoneta"]
+track_weight = false
+default_weight_kg = 0
+
+muscles_primary = ["Recto abdominal", "Transverso abdominal"]
+muscles_secondary = ["Flexores de cadera", "Serrato anterior"]
+
+breathing = "Respiración corta y rítmica manteniendo la tensión abdominal constante sin contener el aire."
+cues = [
+  "Acostado boca arriba, presiona firmemente toda la zona lumbar contra el suelo.",
+  "Eleva omóplatos del suelo y extiende brazos atrás (o al frente si buscas menor palanca).",
+  "Extiende piernas a unos 20-30 cm del suelo manteniendo punta de pies firme.",
+  "Si la espalda baja se despega del suelo, eleva un poco más las piernas o flexiona una rodilla."
+]
+common_mistakes = [
+  "Crear un hueco debajo de la zona lumbar.",
+  "Aguantar la respiración hasta tensar el cuello."
+]
+
+[media]
+video = "src/media/videos/strength/plancha-hollow-core.mp4"
+poster = ""
+aspect = "16/9"
+
+[visual]
+pattern = "wave"
+formula = "∑F = 0 · ∑τ = 0"

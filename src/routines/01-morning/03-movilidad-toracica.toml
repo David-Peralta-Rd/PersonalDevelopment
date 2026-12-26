@@ -1,0 +1,44 @@
+id = "movilidad-toracica"
+name = "Rotación Torácica (Open Book)"
+subtitle = "Desbloqueo dorsal y postura para trabajo frente a pantalla"
+order = 3
+enabled = true
+
+days = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"]
+split = "Activación diaria"
+
+mode = "reps"
+sets = 2
+reps = "8 / lado"
+duration_sec = 0
+rest_sec = 20
+
+tempo = "2-2-2-0"
+difficulty = "Inicial"
+equipment = ["Colchoneta"]
+track_weight = false
+default_weight_kg = 0
+
+muscles_primary = ["Columna torácica", "Pectoral menor"]
+muscles_secondary = ["Oblicuos", "Deltoides posterior"]
+
+breathing = "Exhala profundo al abrir el brazo hacia el lado contrario para ganar rango de rotación."
+cues = [
+  "Recuéstate de lado con las rodillas flexionadas a 90° y pegadas al suelo.",
+  "Mantén la rodilla superior fija (puedes apoyarla sobre una almohada o bloque).",
+  "Sigue con la mirada la mano que se abre en arco amplio hacia atrás.",
+  "Sostén 2 segundos en el punto de máxima apertura sin despegar las rodillas."
+]
+common_mistakes = [
+  "Dejar que la rodilla superior se levante para compensar falta de rotación torácica.",
+  "Girar solo el brazo en lugar de rotar el esternón."
+]
+
+[media]
+video = "src/media/videos/morning/movilidad-toracica.mp4"
+poster = ""
+aspect = "16/9"
+
+[visual]
+pattern = "orbit"
+formula = "θ(t) = θ₀·sin(ωt)"

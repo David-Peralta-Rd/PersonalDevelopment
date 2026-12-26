@@ -1,0 +1,44 @@
+id = "estiramiento-psoas-suave"
+name = "Estiramiento de Psoas en Zancada Baja"
+subtitle = "Revierte horas sentado y libera tensión en la pelvis"
+order = 2
+enabled = true
+
+days = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"]
+split = "Recuperación nocturna"
+
+mode = "time"
+sets = 2
+reps = ""
+duration_sec = 45
+rest_sec = 15
+
+tempo = "4-2-6-0"
+difficulty = "Inicial"
+equipment = ["Colchoneta"]
+track_weight = false
+default_weight_kg = 0
+
+muscles_primary = ["Psoas ilíaco", "Recto femoral"]
+muscles_secondary = ["Glúteo", "Oblicuos"]
+
+breathing = "Exhala profundo mientras empujas suavemente la cadera hacia adelante sin arquear la espalda."
+cues = [
+  "Apoya una rodilla atrás sobre la colchoneta y el otro pie firme adelante a 90°.",
+  "Haz una ligera retroversión pélvica (aprieta el glúteo de la pierna trasera).",
+  "Siente el estiramiento frontal en la ingle y muslo superior, sin dolor lumbar.",
+  "Cambia de lado en la segunda serie."
+]
+common_mistakes = [
+  "Arquear la zona lumbar exageradamente para avanzar más.",
+  "Tener prisa y rebotar en lugar de respirar dentro de la postura."
+]
+
+[media]
+video = "src/media/videos/night/estiramiento-psoas-suave.mp4"
+poster = ""
+aspect = "16/9"
+
+[visual]
+pattern = "pendulum"
+formula = "θ(t) = θ_max·(1 - e^(-t/τ))"

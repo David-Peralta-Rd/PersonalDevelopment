@@ -1,0 +1,44 @@
+id = "sentadilla-bulgara"
+name = "Sentadilla Búlgara con Mancuernas"
+subtitle = "Fuerza unilateral de tren inferior y estabilidad de cadera"
+order = 3
+enabled = true
+
+days = ["lun", "jue", "sab"]
+split = "Pierna"
+
+mode = "reps"
+sets = 4
+reps = "8-10 / lado"
+duration_sec = 0
+rest_sec = 90
+
+tempo = "3-1-1-0"
+difficulty = "Avanzado"
+equipment = ["Mancuernas", "Banco o silla"]
+track_weight = true
+default_weight_kg = 12
+
+muscles_primary = ["Cuádriceps", "Glúteo mayor"]
+muscles_secondary = ["Glúteo medio", "Isquiotibiales", "Core"]
+
+breathing = "Inhala al descender en 3 segundos; exhala con potencia al empujar el suelo con el pie delantero."
+cues = [
+  "Apoya el empeine trasero en un banco y da un paso firme hacia adelante.",
+  "Inclina ligeramente el torso hacia adelante (~15°) para reclutar mejor el glúteo.",
+  "Desciende verticalmente llevando la rodilla trasera cerca del suelo sin golpear.",
+  "Mantén la rodilla delantera alineada con el segundo dedo del pie."
+]
+common_mistakes = [
+  "Colocar el pie delantero demasiado cerca del banco despegando el talón.",
+  "Dejar que la rodilla delantera colapse hacia adentro al subir."
+]
+
+[media]
+video = "src/media/videos/strength/sentadilla-bulgara.mp4"
+poster = ""
+aspect = "16/9"
+
+[visual]
+pattern = "lissajous"
+formula = "F_z = m(g + a_z)"

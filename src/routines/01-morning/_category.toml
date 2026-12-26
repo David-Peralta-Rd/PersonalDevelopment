@@ -1,0 +1,12 @@
+id = "morning"
+order = 1
+name = "Mañana"
+title = "Activación Matutina"
+subtitle = "Despierta articulaciones, columna y sistema nervioso antes de empezar el día"
+time_window = "05:00 — 12:00"
+start_hour = 5
+end_hour = 12
+accent = "amber"
+formula = "∇φ(t) = α·cos(ωt)"
+axis_label = "BLK-01 · AM"
+estimated_minutes = 12

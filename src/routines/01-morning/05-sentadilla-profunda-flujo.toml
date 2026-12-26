@@ -1,0 +1,44 @@
+id = "sentadilla-profunda-flujo"
+name = "Sentadilla Profunda + Alcance"
+subtitle = "Activación integral de tobillos, caderas y espalda alta"
+order = 5
+enabled = true
+
+days = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"]
+split = "Activación diaria"
+
+mode = "time"
+sets = 2
+reps = ""
+duration_sec = 50
+rest_sec = 25
+
+tempo = "3-2-2-1"
+difficulty = "Intermedio"
+equipment = ["Peso corporal"]
+track_weight = false
+default_weight_kg = 0
+
+muscles_primary = ["Cuádriceps", "Glúteos", "Tobillos"]
+muscles_secondary = ["Espalda alta", "Aductores"]
+
+breathing = "Respira fluido abajo en la sentadilla; exhala cada vez que extiendes un brazo hacia el techo."
+cues = [
+  "Separa los pies ligeramente más ancho que los hombros con puntas a 15°-20°.",
+  "Desciende manteniendo ambos talones pegados al suelo (eleva talones con un libro si hace falta).",
+  "Empuja suavemente las rodillas hacia afuera con los codos para abrir caderas.",
+  "Alterna rotaciones levantando un brazo al techo mientras miras tu mano."
+]
+common_mistakes = [
+  "Levantar los talones del suelo o dejar caer las rodillas hacia adentro.",
+  "Contener la respiración en la posición más baja."
+]
+
+[media]
+video = "src/media/videos/morning/sentadilla-profunda-flujo.mp4"
+poster = ""
+aspect = "16/9"
+
+[visual]
+pattern = "pendulum"
+formula = "φ(t) = φ₀·cos(√(g/L)·t)"
