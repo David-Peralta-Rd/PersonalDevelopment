@@ -1,0 +1,216 @@
+/* ==========================================================================
+   AXION · Floating Mathematical Borders & Parametric Geometry Frames
+   ========================================================================== */
+
+/*
+ * Cada panel principal combina:
+ * 1) Cuerpo de vidrio oscuro translúcido (frosted obsidian glass)
+ * 2) Marco matemático flotante exterior (::before) con corchetes de precisión,
+ *    vértices calibrados y desplazamiento parallax sutil en hover/respiración
+ * 3) Trazos de ejes, marcas de escala (tick marks) y coordenadas flotantes
+ */
+
+.math-panel {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: var(--blur-glass);
+  -webkit-backdrop-filter: var(--blur-glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-glass);
+  transition:
+    transform var(--t-med) var(--ease-out),
+    background-color var(--t-med) var(--ease-out),
+    border-color var(--t-med) var(--ease-out);
+}
+
+/* Floating outer mathematical bracket perimeter */
+.math-panel::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--frame-offset) * -1);
+  border-radius: calc(var(--radius-md) + 4px);
+  pointer-events: none;
+  z-index: 0;
+  /* Four precision architectural corner brackets drawn cleanly with layered linear gradients */
+  background:
+    linear-gradient(var(--accent-line), var(--accent-line)) top left / 18px 1px no-repeat,
+    linear-gradient(var(--accent-line), var(--accent-line)) top left / 1px 18px no-repeat,
+    linear-gradient(var(--accent-line), var(--accent-line)) top right / 18px 1px no-repeat,
+    linear-gradient(var(--accent-line), var(--accent-line)) top right / 1px 18px no-repeat,
+    linear-gradient(var(--accent-line), var(--accent-line)) bottom left / 18px 1px no-repeat,
+    linear-gradient(var(--accent-line), var(--accent-line)) bottom left / 1px 18px no-repeat,
+    linear-gradient(var(--accent-line), var(--accent-line)) bottom right / 18px 1px no-repeat,
+    linear-gradient(var(--accent-line), var(--accent-line)) bottom right / 1px 18px no-repeat;
+  opacity: 0.72;
+  transition:
+    inset var(--t-med) var(--ease-out),
+    opacity var(--t-med) var(--ease-out),
+    transform var(--t-med) var(--ease-out);
+  animation: mathFrameFloat 9s ease-in-out infinite;
+}
+
+/* Secondary subtle orthogonal hairlines & tick gauge along the outer frame */
+.math-panel::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: calc(var(--radius-md) + 2px);
+  border: 1px dashed rgba(188, 212, 240, 0.08);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    inset var(--t-med) var(--ease-out),
+    border-color var(--t-med) var(--ease-out);
+}
+
+.math-panel--interactive:hover {
+  background: var(--glass-bg-hover);
+  border-color: var(--glass-border-strong);
+  transform: translateY(-2px);
+}
+
+.math-panel--interactive:hover::before {
+  inset: calc((var(--frame-offset) + 3px) * -1);
+  opacity: 1;
+}
+
+.math-panel--interactive:hover::after {
+  inset: -6px;
+  border-color: var(--accent-line-subtle);
+}
+
+/* Floating coordinate markers attached outside corners */
+.math-vertex {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 2;
+  transition: color var(--t-med) var(--ease-out), transform var(--t-med) var(--ease-out);
+}
+
+.math-vertex--tl {
+  top: -13px;
+  left: 16px;
+  padding: 0 6px;
+  background: rgba(6, 10, 18, 0.84);
+}
+
+.math-vertex--tr {
+  top: -13px;
+  right: 16px;
+  padding: 0 6px;
+  background: rgba(6, 10, 18, 0.84);
+}
+
+.math-vertex--bl {
+  bottom: -13px;
+  left: 16px;
+  padding: 0 6px;
+  background: rgba(6, 10, 18, 0.84);
+}
+
+.math-vertex--br {
+  bottom: -13px;
+  right: 16px;
+  padding: 0 6px;
+  background: rgba(6, 10, 18, 0.84);
+}
+
+.math-panel--interactive:hover .math-vertex {
+  color: var(--accent);
+}
+
+/* Precision crosshairs (+) at diagonal corners for hero & runner surfaces */
+.math-crosshair {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  opacity: 0.55;
+  z-index: 2;
+}
+
+.math-crosshair::before,
+.math-crosshair::after {
+  content: '';
+  position: absolute;
+  background: var(--accent);
+}
+
+.math-crosshair::before {
+  top: 5px;
+  left: 0;
+  width: 11px;
+  height: 1px;
+}
+
+.math-crosshair::after {
+  top: 0;
+  left: 5px;
+  width: 1px;
+  height: 11px;
+}
+
+.math-crosshair--tl { top: -12px; left: -12px; }
+.math-crosshair--tr { top: -12px; right: -12px; }
+.math-crosshair--bl { bottom: -12px; left: -12px; }
+.math-crosshair--br { bottom: -12px; right: -12px; }
+
+/* Calibrated ruler tick strip along horizontal divider */
+.math-ruler {
+  height: 8px;
+  width: 100%;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(var(--accent-rgb), 0.28) 0 1px,
+    transparent 1px 12px
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* Completed card mathematical accent state */
+.math-panel--done {
+  border-color: rgba(58, 210, 159, 0.34);
+}
+
+.math-panel--done::before {
+  background:
+    linear-gradient(rgba(58, 210, 159, 0.65), rgba(58, 210, 159, 0.65)) top left / 20px 1px no-repeat,
+    linear-gradient(rgba(58, 210, 159, 0.65), rgba(58, 210, 159, 0.65)) top left / 1px 20px no-repeat,
+    linear-gradient(rgba(58, 210, 159, 0.65), rgba(58, 210, 159, 0.65)) top right / 20px 1px no-repeat,
+    linear-gradient(rgba(58, 210, 159, 0.65), rgba(58, 210, 159, 0.65)) top right / 1px 20px no-repeat,
+    linear-gradient(rgba(58, 210, 159, 0.65), rgba(58, 210, 159, 0.65)) bottom left / 20px 1px no-repeat,
+    linear-gradient(rgba(58, 210, 159, 0.65), rgba(58, 210, 159, 0.65)) bottom left / 1px 20px no-repeat,
+    linear-gradient(rgba(58, 210, 159, 0.65), rgba(58, 210, 159, 0.65)) bottom right / 20px 1px no-repeat,
+    linear-gradient(rgba(58, 210, 159, 0.65), rgba(58, 210, 159, 0.65)) bottom right / 1px 20px no-repeat;
+}
+
+@keyframes mathFrameFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -1.5px, 0);
+  }
+}
+
+/* Stagger breathing slightly across cards so frames feel organic yet precise */
+.exercise-card:nth-child(2n)::before {
+  animation-delay: -3s;
+}
+
+.exercise-card:nth-child(3n)::before {
+  animation-delay: -5.5s;
+}

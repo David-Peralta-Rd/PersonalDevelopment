@@ -1,0 +1,221 @@
+/* ==========================================================================
+   AXION · Design Tokens — Blueprint Paramétrico Oscuro
+   ========================================================================== */
+
+:root {
+  /* Core Obsidian Surfaces */
+  --bg-void: #05080f;
+  --bg-deep: #090e18;
+  --glass-bg: rgba(11, 16, 27, 0.64);
+  --glass-bg-strong: rgba(13, 19, 32, 0.82);
+  --glass-bg-hover: rgba(17, 25, 42, 0.74);
+  --glass-highlight: rgba(255, 255, 255, 0.065);
+  --glass-border: rgba(196, 218, 245, 0.13);
+  --glass-border-strong: rgba(206, 226, 252, 0.24);
+
+  /* Typography */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Text Hierarchy */
+  --text-primary: #eef4fc;
+  --text-secondary: #98aac4;
+  --text-muted: #647690;
+  --text-faint: #425169;
+
+  /* Semantic Status */
+  --ok: #3ad29f;
+  --ok-soft: rgba(58, 210, 159, 0.14);
+  --warn: #f0ad4e;
+  --warn-soft: rgba(240, 173, 78, 0.14);
+  --danger: #f06a6a;
+  --danger-soft: rgba(240, 106, 106, 0.14);
+
+  /* Active Block Accent (defaults to strength/cyan, overridden by data-theme) */
+  --accent: #38d6f0;
+  --accent-rgb: 56, 214, 240;
+  --accent-soft: rgba(56, 214, 240, 0.12);
+  --accent-line: rgba(56, 214, 240, 0.34);
+  --accent-line-subtle: rgba(56, 214, 240, 0.16);
+  --accent-glow: rgba(56, 214, 240, 0.18);
+
+  /* Named Block Accents for simultaneous badges/tabs */
+  --amber: #f0b254;
+  --amber-rgb: 240, 178, 84;
+  --cyan: #38d6f0;
+  --cyan-rgb: 56, 214, 240;
+  --indigo: #73a2ff;
+  --indigo-rgb: 115, 162, 255;
+
+  /* Spatial & Motion Tokens */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --frame-offset: 7px;
+  --blur-glass: blur(18px) saturate(145%);
+  --shadow-glass: 0 18px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 160ms;
+  --t-med: 280ms;
+  --t-slow: 520ms;
+}
+
+/* Per-block atmospheric themes */
+[data-theme="morning"] {
+  --accent: var(--amber);
+  --accent-rgb: var(--amber-rgb);
+  --accent-soft: rgba(240, 178, 84, 0.13);
+  --accent-line: rgba(240, 178, 84, 0.36);
+  --accent-line-subtle: rgba(240, 178, 84, 0.17);
+  --accent-glow: rgba(240, 178, 84, 0.18);
+}
+
+[data-theme="strength"] {
+  --accent: var(--cyan);
+  --accent-rgb: var(--cyan-rgb);
+  --accent-soft: rgba(56, 214, 240, 0.13);
+  --accent-line: rgba(56, 214, 240, 0.36);
+  --accent-line-subtle: rgba(56, 214, 240, 0.17);
+  --accent-glow: rgba(56, 214, 240, 0.18);
+}
+
+[data-theme="night"] {
+  --accent: var(--indigo);
+  --accent-rgb: var(--indigo-rgb);
+  --accent-soft: rgba(115, 162, 255, 0.13);
+  --accent-line: rgba(115, 162, 255, 0.36);
+  --accent-line-subtle: rgba(115, 162, 255, 0.17);
+  --accent-glow: rgba(115, 162, 255, 0.18);
+}
+
+/* Base Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Atmospheric multi-layer background glow */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 42rem at 14% -8%, rgba(var(--accent-rgb), 0.11), transparent 62%),
+    radial-gradient(48rem 36rem at 92% 18%, rgba(var(--accent-rgb), 0.06), transparent 60%),
+    radial-gradient(50rem 44rem at 50% 108%, rgba(28, 44, 72, 0.34), transparent 65%),
+    linear-gradient(180deg, #05080f 0%, #080d17 55%, #05080e 100%);
+  transition: background var(--t-slow) var(--ease-out);
+}
+
+/* Subtle architectural grain texture over backdrop */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Ambient parametric canvas */
+#math-bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(5, 8, 15, 0.7);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(152, 170, 196, 0.22);
+  border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--accent-rgb), 0.42);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
