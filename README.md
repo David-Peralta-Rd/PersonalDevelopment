@@ -27,9 +27,9 @@ Todo el código vive dentro de `src/` y `index.html` en la raíz actúa como pun
     │   ├── strength/
     │   └── night/
     ├── routines/
-    │   ├── 01-morning/                  # _category.toml + ejercicios .toml
-    │   ├── 02-strength/                 # _category.toml + ejercicios .toml
-    │   └── 03-night/                    # _category.toml + ejercicios .toml
+    │   ├── 01-morning/                  # category.toml + ejercicios .toml
+    │   ├── 02-strength/                 # category.toml + ejercicios .toml
+    │   └── 03-night/                    # category.toml + ejercicios .toml
     ├── scripts/generate-manifest.mjs    # Escanea .toml y videos locales -> src/data/manifest.json
     ├── styles/                          # Tokens, bordes matemáticos flotantes, layout y runner
     └── js/                              # Parser TOML, estado, audio, runner, tempo SVG y Drive sync

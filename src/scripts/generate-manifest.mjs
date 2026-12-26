@@ -61,7 +61,9 @@ function buildManifest() {
 
   for (const dirName of categoryDirs) {
     const dirAbs = path.join(ROUTINES_DIR, dirName);
-    const metaAbs = path.join(dirAbs, '_category.toml');
+    const metaAbs = fs.existsSync(path.join(dirAbs, 'category.toml'))
+      ? path.join(dirAbs, 'category.toml')
+      : path.join(dirAbs, '_category.toml');
     if (!fs.existsSync(metaAbs)) continue;
 
     const metaData = parseToml(fs.readFileSync(metaAbs, 'utf8'));
@@ -69,7 +71,13 @@ function buildManifest() {
 
     const exerciseFiles = fs
       .readdirSync(dirAbs, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith('.toml') && !entry.name.startsWith('_'))
+      .filter(
+        (entry) =>
+          entry.isFile() &&
+          entry.name.endsWith('.toml') &&
+          !entry.name.startsWith('_') &&
+          entry.name !== 'category.toml'
+      )
       .map((entry) => entry.name)
       .sort();
 

@@ -11,11 +11,14 @@ import { initMathCanvas } from './math-canvas.js';
 import { createRunner } from './runner.js';
 import { createUI } from './ui.js';
 
+const APP_ROOT_URL = new URL('../../', import.meta.url);
+
 async function fetchText(relativePath) {
-  const url = new URL(relativePath.replace(/^\.?\//, './'), document.baseURI);
+  const cleanRel = relativePath.replace(/^\.?\//, '');
+  const url = new URL(cleanRel, APP_ROOT_URL);
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) {
-    throw new Error(`Error ${res.status} al cargar ${relativePath}`);
+    throw new Error(`Error ${res.status} al cargar ${cleanRel} (${url.pathname})`);
   }
   return res.text();
 }

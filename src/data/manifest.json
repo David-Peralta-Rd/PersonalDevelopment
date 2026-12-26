@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-26T20:38:00.003Z",
+  "generatedAt": "2026-12-26T20:52:29.404Z",
   "configFile": "src/config/app.toml",
   "categories": [
     {
       "id": "morning",
       "folder": "01-morning",
       "order": 1,
-      "metaFile": "src/routines/01-morning/_category.toml",
+      "metaFile": "src/routines/01-morning/category.toml",
       "exercises": [
         {
           "id": "respiracion-diafragmatica",
@@ -55,7 +55,7 @@
       "id": "strength",
       "folder": "02-strength",
       "order": 2,
-      "metaFile": "src/routines/02-strength/_category.toml",
+      "metaFile": "src/routines/02-strength/category.toml",
       "exercises": [
         {
           "id": "flexiones-tempo",
@@ -111,7 +111,7 @@
       "id": "night",
       "folder": "03-night",
       "order": 3,
-      "metaFile": "src/routines/03-night/_category.toml",
+      "metaFile": "src/routines/03-night/category.toml",
       "exercises": [
         {
           "id": "descompresion-lumbar-rodillas",
