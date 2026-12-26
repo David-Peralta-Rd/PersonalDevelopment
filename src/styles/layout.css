@@ -418,7 +418,18 @@
     width: 100%;
     justify-content: space-between;
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 5px;
+  }
+  .topbar-actions .status-pill,
+  .topbar-actions .btn--sm {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  .topbar-actions .btn--icon {
+    width: 31px;
+    height: 31px;
+    padding: 4px;
+    flex-shrink: 0;
   }
   .clock-readout {
     display: none;

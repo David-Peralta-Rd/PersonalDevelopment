@@ -53,20 +53,35 @@ python3 -m http.server 8080
 
 ---
 
-## Cómo agregar videos locales
+## Videos de ejercicios (Google Drive personal o locales en el proyecto)
 
-Coloca tu video (`.mp4` o `.webm`) en `src/media/videos/<categoria>/<id-del-ejercicio>.mp4` (por ejemplo `src/media/videos/strength/flexiones-tempo.mp4`).
+La aplicación resuelve automáticamente el video de cada ejercicio en este orden de prioridad:
+1. **Video personal en tu Google Drive** (si tu sesión está conectada y subiste un video desde la app).
+2. **Video local del repositorio** en `src/media/videos/<categoria>/<id-del-ejercicio>.mp4` (o `.webm`).
+3. **Diagrama geométrico animado de tempo o respiración** junto con pasos técnicos, respiración y errores comunes.
 
-- Si el archivo existe, la tarjeta de detalle mostrará automáticamente el reproductor en bucle silencioso con pausa, velocidades (`0.5×`, `0.75×`, `1×`, `1.25×`) y modo espejo.
-- Si todavía no existe, la app renderiza automáticamente un **diagrama geométrico animado de tempo o respiración** junto con los pasos técnicos, músculos trabajados y errores comunes.
+### Subir y reproducir tus propios videos en Google Drive
+Al conectar tu sesión en **Drive · Conectar**, la app crea automáticamente en tu Drive:
+
+```text
+PersonalDevelopment_Rutinas/
+├── progreso_rutinas.csv
+└── videos/
+    ├── morning/
+    ├── strength/
+    └── night/
+```
+
+- **Importante (`drive.file`):** por privacidad, Google solo permite leer archivos subidos desde la propia página. Sube, reemplaza o quita tus clips (`.mp4`, `.webm` o `.mov`, recomendados < 25 MB) directamente desde el botón **☁ Subir mi video a Drive** dentro de **Detalles** de cada ejercicio.
+- Dentro de la página tienes el botón **? Ayuda** en la barra superior con la guía paso a paso y preguntas frecuentes (FAQ).
 
 ---
 
-## Sincronización por sesión con Google Drive (CSV gratis sin backend)
+## Sincronización por sesión con Google Drive (CSV y Videos gratis sin backend)
 
-El registro de progreso usa **Google Identity Services (OAuth 2.0 en navegador)** con el permiso mínimo `drive.file` (solo accede a la carpeta `PersonalDevelopment_Rutinas` y al archivo `progreso_rutinas.csv` creados por esta app):
+Usa **Google Identity Services (OAuth 2.0 en navegador)** con el permiso mínimo `drive.file` (solo accede a la carpeta `PersonalDevelopment_Rutinas` creada por esta app):
 
-- El token de acceso vive **únicamente en memoria RAM** durante la sesión abierta. Al recargar la pestaña se pierde automáticamente.
+- El token de acceso y la caché temporal de reproducción (`Blob URLs`) viven **únicamente en memoria RAM** durante la sesión abierta y se liberan automáticamente al recargar la pestaña.
 - El archivo `progreso_rutinas.csv` es UTF-8 con BOM, compatible directamente con Google Sheets y Microsoft Excel.
 - También puedes descargar o importar tu CSV localmente en cualquier momento sin conectar Drive.
 

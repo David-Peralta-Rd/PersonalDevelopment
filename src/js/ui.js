@@ -28,8 +28,14 @@ import {
   disconnectDriveSession,
   downloadLocalCsv,
   importLocalCsvFile,
-  scheduleAutoSync
+  scheduleAutoSync,
+  getCachedDriveVideoUrl,
+  fetchDriveVideoObjectUrl,
+  uploadDriveVideo,
+  deleteDriveVideo,
+  refreshDriveVideos
 } from './drive-sync.js';
+import { renderHelpModal } from './help-modal.js';
 
 export function createUI({ rootEl, runner, mathCanvas }) {
   let stopActiveDiagram = null;
@@ -51,7 +57,7 @@ export function createUI({ rootEl, runner, mathCanvas }) {
       el.style.transform = 'translateY(6px)';
       el.style.transition = 'opacity 220ms ease, transform 220ms ease';
       setTimeout(() => el.remove(), 240);
-    }, 3600);
+    }, 3800);
   }
 
   function getFilteredExercises(category) {
@@ -150,7 +156,7 @@ export function createUI({ rootEl, runner, mathCanvas }) {
               id="btn-open-drive"
               class="status-pill ${state.drive.connected ? 'is-connected' : ''}"
               data-action="open-drive"
-              title="Conexión temporal por sesión con Google Drive (CSV)"
+              title="Conexión temporal por sesión con Google Drive (CSV y videos)"
             >
               <span class="status-dot"></span>
               <span>${
@@ -170,6 +176,16 @@ export function createUI({ rootEl, runner, mathCanvas }) {
               title="Ver historial y registros CSV"
             >
               Registro (${summary.totalLogs})
+            </button>
+
+            <button
+              type="button"
+              id="btn-open-help"
+              class="btn btn--sm btn--ghost"
+              data-action="open-help"
+              title="Guía paso a paso de Google Drive, videos y preguntas frecuentes"
+            >
+              ? Ayuda
             </button>
 
             <button
@@ -339,9 +355,16 @@ export function createUI({ rootEl, runner, mathCanvas }) {
 
       <!-- History / CSV Modal -->
       ${renderHistoryModal(summary)}
+
+      <!-- Help & FAQ Modal -->
+      ${renderHelpModal({
+        isOpen: state.helpModalOpen,
+        activeTab: state.helpTab,
+        driveConfig: state.drive
+      })}
     `;
 
-    // Mount live tempo diagram if detail modal is open and no video exists
+    // Mount live tempo diagram or auto-fetch private Drive video when Detail modal is open
     const detailMount = rootEl.querySelector('#tempo-diagram-mount');
     if (detailMount && state.detailExerciseKey) {
       const [cId, eId] = state.detailExerciseKey.split('::');
@@ -350,9 +373,24 @@ export function createUI({ rootEl, runner, mathCanvas }) {
         cleanupDiagram();
         stopActiveDiagram = mountTempoDiagram(detailMount, found.exercise);
       }
-    } else if (!state.detailExerciseKey && lastDetailKey) {
+    } else if (!detailMount) {
       cleanupDiagram();
     }
+
+    if (state.detailExerciseKey && state.drive.connected) {
+      const driveEntry = state.drive.videos?.[state.detailExerciseKey];
+      if (
+        driveEntry?.fileId &&
+        !getCachedDriveVideoUrl(driveEntry.fileId) &&
+        state.drive.videoLoadingKey !== state.detailExerciseKey
+      ) {
+        const [cId, eId] = state.detailExerciseKey.split('::');
+        fetchDriveVideoObjectUrl(cId, eId).catch((err) => {
+          showToast(`No se pudo cargar el video de Drive: ${err.message}`, 'err');
+        });
+      }
+    }
+
     lastDetailKey = state.detailExerciseKey;
   }
 
@@ -367,6 +405,13 @@ export function createUI({ rootEl, runner, mathCanvas }) {
 
     const volumeLabel = ex.mode === 'time' ? `${ex.duration_sec}s` : ex.reps || '10';
     const orderCode = `${String(idx + 1).padStart(2, '0')}/${String(total).padStart(2, '0')}`;
+    const hasDriveVideo = Boolean(state.drive.videos?.[`${category.id}::${ex.id}`]);
+
+    const mediaBadge = hasDriveVideo
+      ? `<span class="tag tag--ok">☁ Video en Drive</span>`
+      : ex._videoExists
+        ? `<span class="tag tag--ok">▶ Video local</span>`
+        : `<span class="tag">∿ Guía + Tempo</span>`;
 
     return `
       <article class="exercise-card math-panel math-panel--interactive ${isCompleted ? 'math-panel--done' : ''}" data-exercise-id="${escapeAttr(ex.id)}">
@@ -383,7 +428,7 @@ export function createUI({ rootEl, runner, mathCanvas }) {
 
         <div class="card-badge-group">
           ${ex.split ? `<span class="tag tag--accent">${escapeHtml(ex.split)}</span>` : ''}
-          ${ex._videoExists ? `<span class="tag tag--ok">▶ Video local</span>` : `<span class="tag">∿ Guía + Tempo</span>`}
+          ${mediaBadge}
           ${(ex.muscles_primary || []).slice(0, 2).map((m) => `<span class="tag">${escapeHtml(m)}</span>`).join('')}
         </div>
 
@@ -448,38 +493,107 @@ export function createUI({ rootEl, runner, mathCanvas }) {
 
     const { category, exercise: ex } = found;
     const setsDone = getCompletedSetsToday(category.id, ex.id);
+    const exKey = `${category.id}::${ex.id}`;
+    const driveEntry = state.drive.videos?.[exKey] || null;
+    const driveBlobUrl = driveEntry ? getCachedDriveVideoUrl(driveEntry.fileId) : null;
+    const isLoadingDriveVideo = Boolean(driveEntry && !driveBlobUrl);
+    const activeUpload = state.drive.videoUpload?.key === exKey ? state.drive.videoUpload : null;
 
-    const mediaBlock = ex._videoExists
-      ? `
+    let mediaBlock = '';
+    if (driveEntry && driveBlobUrl) {
+      mediaBlock = renderVideoPlayerHtml({
+        src: driveBlobUrl,
+        badge: '☁ Video personal en Google Drive'
+      });
+    } else if (isLoadingDriveVideo) {
+      mediaBlock = `
         <div class="media-stage">
-          <div class="media-video-wrap">
-            <video id="detail-video-el" src="./${escapeAttr(ex._videoPath)}" autoplay muted loop playsinline></video>
-          </div>
-          <div class="video-controls">
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="btn btn--sm" data-video-action="toggle-play" id="video-play-btn">❚❚ Pausar</button>
-              <button type="button" class="btn btn--sm btn--ghost" data-video-action="mirror" id="video-mirror-btn">⇄ Espejo</button>
-            </div>
-            <div class="video-speed-group" aria-label="Velocidad de reproducción">
-              ${[0.5, 0.75, 1, 1.25]
-                .map(
-                  (spd) =>
-                    `<button type="button" class="speed-btn ${spd === 1 ? 'is-active' : ''}" data-video-action="speed" data-speed="${spd}">${spd}×</button>`
-                )
-                .join('')}
-            </div>
-          </div>
-        </div>
-      `
-      : `
-        <div class="media-stage tempo-stage">
-          <div class="tempo-svg-box" id="tempo-diagram-mount"></div>
-          <div class="tempo-hint">
-            <span>Modo diagrama matemático (sin video local aún)</span>
-            <span>Archivo esperado: <code>${escapeHtml(ex._videoPath)}</code></span>
+          <div class="video-loading-box">
+            <span class="tag tag--ok">☁ Google Drive</span>
+            <p class="mono" style="margin:0;font-size:12px;color:var(--accent);">Descargando ${escapeHtml(driveEntry.name)} en memoria…</p>
+            <p style="margin:0;font-size:12px;color:var(--text-muted);">Solo ocurre una vez durante esta sesión.</p>
           </div>
         </div>
       `;
+    } else if (ex._videoExists) {
+      mediaBlock = renderVideoPlayerHtml({
+        src: `./${ex._videoPath}`,
+        badge: '▶ Video local del proyecto'
+      });
+    } else {
+      mediaBlock = `
+        <div class="media-stage tempo-stage">
+          <div class="tempo-svg-box" id="tempo-diagram-mount"></div>
+          <div class="tempo-hint">
+            <span>Diagrama matemático animado de ritmo</span>
+            <span>Sin video asignado aún</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // Drive Video upload / manage strip beneath the media stage
+    let driveVideoBar = '';
+    if (activeUpload) {
+      driveVideoBar = `
+        <div class="drive-video-bar">
+          <div class="upload-progress-wrap">
+            <div class="drive-video-bar-row">
+              <span class="drive-video-meta">Subiendo ${escapeHtml(activeUpload.fileName)} a Google Drive…</span>
+              <span class="mono" style="font-size:12px;color:var(--accent);">${activeUpload.percent}%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${activeUpload.percent}%"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (state.drive.connected) {
+      const sizeText = driveEntry?.size ? `${(driveEntry.size / (1024 * 1024)).toFixed(1)} MB` : '';
+      driveVideoBar = `
+        <div class="drive-video-bar">
+          <div class="drive-video-bar-row">
+            <span class="drive-video-meta">
+              ${
+                driveEntry
+                  ? `☁ <strong>${escapeHtml(driveEntry.name)}</strong>${sizeText ? ` · ${sizeText}` : ''}`
+                  : `Carpeta Drive: <code>videos/${escapeHtml(category.id)}/${escapeHtml(ex.id)}.mp4</code>`
+              }
+            </span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <label class="btn btn--sm ${driveEntry ? 'btn--ghost' : 'btn--primary'}" style="cursor:pointer;">
+                ${driveEntry ? '↻ Reemplazar' : '☁ Subir mi video a Drive'}
+                <input
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                  id="input-upload-drive-video"
+                  data-cat-id="${escapeAttr(category.id)}"
+                  data-ex-id="${escapeAttr(ex.id)}"
+                  style="display:none;"
+                />
+              </label>
+              ${
+                driveEntry
+                  ? `<button type="button" class="btn btn--sm btn--danger" data-action="delete-drive-video" data-cat-id="${escapeAttr(category.id)}" data-ex-id="${escapeAttr(ex.id)}">Quitar</button>`
+                  : ''
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      driveVideoBar = `
+        <div class="drive-video-bar">
+          <div class="drive-video-bar-row">
+            <span class="drive-video-meta">¿Tienes tu propio clip? Súbelo a tu Google Drive desde aquí.</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn--sm btn--primary" data-action="open-drive">Conectar Drive</button>
+              <button type="button" class="btn btn--sm btn--ghost" data-action="open-help-faq">¿Cómo funciona?</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
 
     return `
       <div class="modal-backdrop is-open" id="detail-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title" data-backdrop="detail">
@@ -498,6 +612,7 @@ export function createUI({ rootEl, runner, mathCanvas }) {
           <div class="detail-grid">
             <div>
               ${mediaBlock}
+              ${driveVideoBar}
 
               <div class="card-metrics" style="margin-top:14px;">
                 <div class="metric-cell">
@@ -581,26 +696,51 @@ export function createUI({ rootEl, runner, mathCanvas }) {
     `;
   }
 
+  function renderVideoPlayerHtml({ src, badge }) {
+    return `
+      <div class="media-stage">
+        <div class="media-video-wrap">
+          <video id="detail-video-el" src="${escapeAttr(src)}" autoplay muted loop playsinline></video>
+        </div>
+        <div class="video-controls">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn--sm" data-video-action="toggle-play" id="video-play-btn">❚❚ Pausar</button>
+            <button type="button" class="btn btn--sm btn--ghost" data-video-action="mirror" id="video-mirror-btn">⇄ Espejo</button>
+            ${badge ? `<span class="tag tag--ok">${escapeHtml(badge)}</span>` : ''}
+          </div>
+          <div class="video-speed-group" aria-label="Velocidad de reproducción">
+            ${[0.5, 0.75, 1, 1.25]
+              .map(
+                (spd) =>
+                  `<button type="button" class="speed-btn ${spd === 1 ? 'is-active' : ''}" data-video-action="speed" data-speed="${spd}">${spd}×</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderDriveModal() {
     if (!state.driveModalOpen) {
       return `<div class="modal-backdrop" id="drive-modal-backdrop" aria-hidden="true"></div>`;
     }
 
     const d = state.drive;
-    const originHint = window.location.origin;
+    const videoCount = Object.keys(d.videos || {}).length;
 
     return `
       <div class="modal-backdrop is-open" id="drive-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="drive-modal-title" data-backdrop="drive">
-        <div class="modal-window math-panel" style="width:min(740px,100%);">
+        <div class="modal-window math-panel" style="width:min(760px,100%);">
           <span class="math-vertex math-vertex--tl">SYNC · OAUTH 2.0 EN MEMORIA</span>
           <span class="math-vertex math-vertex--tr">SCOPE: drive.file</span>
           <div class="modal-scroll">
           <div class="modal-header">
             <div>
-              <h2 class="modal-title" id="drive-modal-title">Google Drive · Sesión Temporal</h2>
+              <h2 class="modal-title" id="drive-modal-title">Google Drive · Progreso y Videos</h2>
               <p class="card-subtitle">
-                Guarda y carga tu archivo CSV en una carpeta propia de tu Drive sin backend ni base de datos.
-                El token vive solo en la memoria de esta pestaña y desaparece al recargar.
+                Guarda tu historial CSV y sube tus propios videos de ejercicios dentro de una carpeta propia en tu Drive.
+                El token vive solo en la memoria de esta pestaña y se cierra al recargar.
               </p>
             </div>
             <button type="button" class="btn btn--sm btn--ghost" data-action="close-modals">Cerrar ✕</button>
@@ -612,17 +752,18 @@ export function createUI({ rootEl, runner, mathCanvas }) {
               <div style="font-size:14px;font-weight:600;color:${d.connected ? 'var(--ok)' : 'var(--text-primary)'};margin-bottom:6px;">
                 ${escapeHtml(d.statusMessage)}
               </div>
-              <div class="mono" style="font-size:11.5px;color:var(--text-muted);">
-                Carpeta: <strong>${escapeHtml(d.folderName)}</strong><br />
-                Archivo: <strong>${escapeHtml(d.csvFilename)}</strong>
+              <div class="mono" style="font-size:11.5px;color:var(--text-muted);line-height:1.6;">
+                Carpeta raíz: <strong>${escapeHtml(d.folderName)}/</strong><br />
+                Progreso: <strong>${escapeHtml(d.csvFilename)}</strong><br />
+                Videos: <strong>videos/{morning, strength, night}/</strong> (${videoCount})
                 ${d.lastSyncAt ? `<br />Última sync: ${escapeHtml(d.lastSyncAt)}` : ''}
               </div>
             </div>
 
             <div class="info-box">
-              <div class="telemetry-label" style="margin-bottom:6px;">Respaldo CSV Offline (Excel / Sheets)</div>
+              <div class="telemetry-label" style="margin-bottom:6px;">Respaldo CSV Offline & Guías</div>
               <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-secondary);">
-                También puedes descargar o cargar tu historial en formato CSV aunque no conectes Drive.
+                Descarga o importa tu historial CSV en cualquier momento, o consulta cómo subir y ver tus videos desde la app.
               </p>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button type="button" class="btn btn--sm" data-action="download-csv" id="btn-download-csv">↓ Descargar CSV</button>
@@ -630,6 +771,7 @@ export function createUI({ rootEl, runner, mathCanvas }) {
                   ↑ Importar CSV
                   <input type="file" accept=".csv,text/csv" id="input-import-csv" style="display:none;" />
                 </label>
+                <button type="button" class="btn btn--sm btn--ghost" data-action="open-help">? Guía y FAQ</button>
               </div>
             </div>
           </div>
@@ -645,7 +787,7 @@ export function createUI({ rootEl, runner, mathCanvas }) {
             />
           </div>
 
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
             ${
               !d.connected
                 ? `<button type="button" class="btn btn--primary" id="btn-drive-connect" data-action="drive-connect" ${d.connecting ? 'disabled' : ''}>
@@ -655,6 +797,9 @@ export function createUI({ rootEl, runner, mathCanvas }) {
                   <button type="button" class="btn btn--primary" id="btn-drive-sync" data-action="drive-sync" ${d.syncing ? 'disabled' : ''}>
                     ${d.syncing ? 'Sincronizando…' : '↻ Sincronizar CSV ahora'}
                   </button>
+                  <button type="button" class="btn btn--ghost" id="btn-drive-refresh-videos" data-action="drive-refresh-videos">
+                    ☁ Re-escanear videos (${videoCount})
+                  </button>
                   <button type="button" class="btn btn--danger" id="btn-drive-disconnect" data-action="drive-disconnect">
                     Desconectar sesión
                   </button>
@@ -662,18 +807,14 @@ export function createUI({ rootEl, runner, mathCanvas }) {
             }
           </div>
 
-          <details class="info-box" style="cursor:pointer;">
-            <summary class="mono" style="font-size:12px;color:var(--accent);">
-              ¿Cómo obtener gratis tu Google OAuth Client ID en 2 minutos?
-            </summary>
-            <ol class="guide-list" style="margin-top:12px;font-size:13px;">
-              <li>Entra a <strong>Google Cloud Console</strong> → crea un proyecto gratis y activa la <strong>Google Drive API</strong>.</li>
-              <li>En <em>Pantalla de consentimiento OAuth</em> elige <strong>Externo</strong>, agrega tu correo como usuario de prueba (no requiere verificación ni tarjeta).</li>
-              <li>En <em>Credenciales → Crear credenciales → ID de cliente OAuth → Aplicación web</em>.</li>
-              <li>En <strong>Orígenes de JavaScript autorizados</strong> añade: <code>${escapeHtml(originHint)}</code> y tu dominio de GitHub Pages (<code>https://david-peralta-rd.github.io</code>).</li>
-              <li>Copia el <strong>Client ID</strong> (sin Client Secret) y pégalo en <code>src/config/app.toml</code> en el campo <code>client_id</code>.</li>
-            </ol>
-          </details>
+          <div class="help-callout" style="margin-bottom:0;">
+            <strong>Importante sobre tus videos personales</strong>
+            <span>
+              Para que la página pueda reproducir tus videos con el permiso seguro <code>drive.file</code>, súbelos siempre desde el botón
+              <strong>☁ Subir mi video a Drive</strong> dentro de <strong>Detalles</strong> de cada ejercicio.
+              <button type="button" class="btn btn--sm btn--ghost" style="margin-left:6px;padding:3px 8px;" data-action="open-help-faq">Leer por qué →</button>
+            </span>
+          </div>
           </div>
         </div>
       </div>
@@ -772,7 +913,12 @@ export function createUI({ rootEl, runner, mathCanvas }) {
     // Backdrop click closes modals
     const backdrop = e.target.dataset?.backdrop;
     if (backdrop) {
-      setState({ detailExerciseKey: null, driveModalOpen: false, historyModalOpen: false });
+      setState({
+        detailExerciseKey: null,
+        driveModalOpen: false,
+        historyModalOpen: false,
+        helpModalOpen: false
+      });
       return;
     }
 
@@ -819,18 +965,59 @@ export function createUI({ rootEl, runner, mathCanvas }) {
       if (next) soundEngine.tick();
     } else if (action === 'open-detail') {
       const { catId, exId } = actionEl.dataset;
-      setState({ detailExerciseKey: `${catId}::${exId}`, driveModalOpen: false, historyModalOpen: false });
+      setState({
+        detailExerciseKey: `${catId}::${exId}`,
+        driveModalOpen: false,
+        historyModalOpen: false,
+        helpModalOpen: false
+      });
     } else if (action === 'open-drive') {
-      setState({ driveModalOpen: true, detailExerciseKey: null, historyModalOpen: false });
+      setState({
+        driveModalOpen: true,
+        detailExerciseKey: null,
+        historyModalOpen: false,
+        helpModalOpen: false
+      });
     } else if (action === 'open-history') {
-      setState({ historyModalOpen: true, detailExerciseKey: null, driveModalOpen: false });
+      setState({
+        historyModalOpen: true,
+        detailExerciseKey: null,
+        driveModalOpen: false,
+        helpModalOpen: false
+      });
+    } else if (action === 'open-help') {
+      setState({
+        helpModalOpen: true,
+        helpTab: 'guide',
+        detailExerciseKey: null,
+        driveModalOpen: false,
+        historyModalOpen: false
+      });
+    } else if (action === 'open-help-faq') {
+      setState({
+        helpModalOpen: true,
+        helpTab: 'faq',
+        detailExerciseKey: null,
+        driveModalOpen: false,
+        historyModalOpen: false
+      });
+    } else if (action === 'select-help-tab') {
+      const tab = actionEl.dataset.tab;
+      if (tab === 'guide' || tab === 'faq') {
+        setState({ helpTab: tab });
+      }
     } else if (action === 'close-modals') {
-      setState({ detailExerciseKey: null, driveModalOpen: false, historyModalOpen: false });
+      setState({
+        detailExerciseKey: null,
+        driveModalOpen: false,
+        historyModalOpen: false,
+        helpModalOpen: false
+      });
     } else if (action === 'start-block') {
       const cat = getActiveCategory();
       const list = getFilteredExercises(cat);
       if (list.length > 0) {
-        setState({ detailExerciseKey: null });
+        setState({ detailExerciseKey: null, helpModalOpen: false });
         runner.open({ catId: cat.id, exercises: list, startIndex: 0 });
       }
     } else if (action === 'start-exercise') {
@@ -842,7 +1029,7 @@ export function createUI({ rootEl, runner, mathCanvas }) {
         ? list
         : cat.exercises.filter((item) => item.enabled !== false);
       const finalIdx = Math.max(0, queue.findIndex((item) => item.id === exId));
-      setState({ detailExerciseKey: null });
+      setState({ detailExerciseKey: null, helpModalOpen: false });
       runner.open({ catId: cat.id, exercises: queue, startIndex: finalIdx });
     } else if (action === 'quick-set') {
       const { catId, exId } = actionEl.dataset;
@@ -863,7 +1050,10 @@ export function createUI({ rootEl, runner, mathCanvas }) {
       const clientId = input ? input.value.trim() : state.drive.clientId;
       try {
         const res = await connectDriveSession(clientId);
-        showToast(`Conectado a Drive · ${res.count} registro(s) disponibles en esta sesión`, 'ok');
+        showToast(
+          `Conectado a Drive · ${res.count} reg. y ${res.videoCount || 0} video(s) listos en esta sesión`,
+          'ok'
+        );
       } catch (err) {
         showToast(err.message, 'err');
       }
@@ -874,16 +1064,32 @@ export function createUI({ rootEl, runner, mathCanvas }) {
       } catch (err) {
         showToast(err.message, 'err');
       }
+    } else if (action === 'drive-refresh-videos') {
+      try {
+        const map = await refreshDriveVideos();
+        showToast(`Escaneo completo: ${Object.keys(map).length} video(s) detectados en Drive.`, 'ok');
+      } catch (err) {
+        showToast(err.message, 'err');
+      }
+    } else if (action === 'delete-drive-video') {
+      const { catId, exId } = actionEl.dataset;
+      if (!catId || !exId) return;
+      try {
+        await deleteDriveVideo(catId, exId);
+        showToast('Video movido a la papelera de Google Drive.', 'info');
+      } catch (err) {
+        showToast(err.message, 'err');
+      }
     } else if (action === 'drive-disconnect') {
       disconnectDriveSession();
-      showToast('Sesión de Google Drive cerrada y token eliminado de memoria.', 'info');
+      showToast('Sesión de Google Drive cerrada; token y videos temporales liberados de memoria.', 'info');
     } else if (action === 'download-csv') {
       downloadLocalCsv();
       showToast('CSV descargado (compatible con Excel y Google Sheets).', 'ok');
     }
   });
 
-  // Handle Drive Client ID input typing & local CSV import
+  // Handle Drive Client ID input typing, local CSV import, and Drive video upload
   rootEl.addEventListener('change', async (e) => {
     if (e.target.id === 'drive-client-id-input') {
       setDriveState({ clientId: e.target.value.trim() });
@@ -897,13 +1103,39 @@ export function createUI({ rootEl, runner, mathCanvas }) {
       } catch (err) {
         showToast(`Error importando CSV: ${err.message}`, 'err');
       }
+    } else if (e.target.id === 'input-upload-drive-video') {
+      const file = e.target.files?.[0];
+      const catId = e.target.dataset.catId;
+      const exId = e.target.dataset.exId;
+      if (!file || !catId || !exId) return;
+      try {
+        const res = await uploadDriveVideo({ categoryId: catId, exerciseId: exId, file });
+        if (res.isHeavy) {
+          showToast(
+            `Video subido (${res.sizeMb.toFixed(1)} MB). Consejo: clips menores a 25 MB cargan más rápido en móvil.`,
+            'warn'
+          );
+        } else {
+          showToast('Video subido a tu Google Drive y listo para reproducir.', 'ok');
+        }
+      } catch (err) {
+        showToast(err.message, 'err');
+      }
     }
   });
 
   // Close standard modals on Escape
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && (state.detailExerciseKey || state.driveModalOpen || state.historyModalOpen)) {
-      setState({ detailExerciseKey: null, driveModalOpen: false, historyModalOpen: false });
+    if (
+      e.key === 'Escape' &&
+      (state.detailExerciseKey || state.driveModalOpen || state.historyModalOpen || state.helpModalOpen)
+    ) {
+      setState({
+        detailExerciseKey: null,
+        driveModalOpen: false,
+        historyModalOpen: false,
+        helpModalOpen: false
+      });
     }
   });
 

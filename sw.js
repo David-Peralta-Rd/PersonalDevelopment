@@ -4,7 +4,7 @@
  * Nunca intercepta llamadas externas de autenticación/API (Google OAuth / Drive).
  */
 
-const CACHE_NAME = 'axion-rutina-v2';
+const CACHE_NAME = 'axion-rutina-v3';
 
 const CORE_ASSETS = [
   './',
@@ -23,6 +23,7 @@ const CORE_ASSETS = [
   './src/js/math-canvas.js',
   './src/js/tempo-diagram.js',
   './src/js/drive-sync.js',
+  './src/js/help-modal.js',
   './src/js/runner.js',
   './src/js/ui.js',
   './src/config/app.toml',
