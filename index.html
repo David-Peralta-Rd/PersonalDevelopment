@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="strength">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>AXION · Rutina Personal de Mañana, Fuerza y Noche</title>
+    <meta
+      name="description"
+      content="Rutina personal modular en archivos TOML sobre GitHub Pages: activación matutina, entrenamiento de fuerza, descompresión nocturna, temporizador matemático y registro CSV en Google Drive."
+    />
+    <meta name="theme-color" content="#05080f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="AXION Rutina" />
+
+    <!-- PWA Manifest & Icons (relative paths for GitHub Pages subpath safety) -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./src/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./src/icons/icon-192.png" />
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Stylesheets inside src/ -->
+    <link rel="stylesheet" href="./src/styles/tokens.css" />
+    <link rel="stylesheet" href="./src/styles/math-frames.css" />
+    <link rel="stylesheet" href="./src/styles/layout.css" />
+    <link rel="stylesheet" href="./src/styles/components.css" />
+    <link rel="stylesheet" href="./src/styles/runner.css" />
+  </head>
+  <body>
+    <!-- Ambient Parametric Mathematical Canvas -->
+    <canvas id="math-bg-canvas" aria-hidden="true"></canvas>
+
+    <!-- Main Application Root -->
+    <div id="app-root"></div>
+
+    <!-- Live Workout Runner Overlay -->
+    <div id="runner-overlay" class="runner-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Modo entrenamiento en vivo"></div>
+
+    <!-- Boot Application from src/ -->
+    <script type="module" src="./src/js/main.js"></script>
+  </body>
+</html>
