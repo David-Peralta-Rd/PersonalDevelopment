@@ -11,7 +11,8 @@
  * - Incluye también exportación e importación local de CSV compatible con Excel/Sheets.
  */
 
-import { state, setDriveState, notify } from './state.js';
+import { state, setDriveState, setPersonalConfig, notify } from './state.js';
+import { normalizePersonalConfig } from './personal-config.js';
 
 export const CSV_HEADERS = [
   'fecha',
@@ -267,9 +268,20 @@ export async function connectDriveSession(clientIdOverride = '') {
       statusMessage: 'Conectado · Preparando carpeta, CSV y subcarpetas de videos…'
     });
 
-    // 1. Ensure main folder & CSV file exist, then load & merge progress
+    // 1. Ensure main folder, CSV progress & personal config JSON exist
     const folderId = await ensureFolder(state.drive.folderName, null);
     const { fileId, remoteLogs, created } = await ensureCsvFile(folderId, state.drive.csvFilename);
+    const {
+      configFileId,
+      remoteConfig,
+      created: configCreated
+    } = await ensureConfigFile(folderId, state.drive.configFilename || 'config_personal.json');
+
+    // Apply Drive personal config if present and no unsaved local config overrides exist
+    const hasLocalConfigChanges = Boolean(state.drive.configDirty);
+    if (remoteConfig && !configCreated && !hasLocalConfigChanges) {
+      setPersonalConfig(remoteConfig, { markDirty: false });
+    }
 
     // 2. Ensure videos/<categoryId> subfolders exist and index app-uploaded videos
     const categoryIds = (state.categories || []).map((c) => c.id);
@@ -289,22 +301,27 @@ export async function connectDriveSession(clientIdOverride = '') {
       videoFoldersByCategory,
       videos: videosMap,
       fileId,
+      configFileId,
       connected: true,
       syncing: false,
       dirty: state.logs.length > remoteLogs.length,
+      configDirty: hasLocalConfigChanges,
       lastSyncAt: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
       statusMessage: created
-        ? `Carpeta "${state.drive.folderName}", CSV y carpetas de videos listos en Drive`
-        : `Sincronizado · ${merged.length} reg. y ${videoCount} video(s) en Drive`
+        ? `Carpeta "${state.drive.folderName}", CSV, configuración y carpetas de videos listos`
+        : `Sincronizado · ${merged.length} reg. · ${videoCount} video(s) en Drive`
     });
 
-    // If user already logged sets before connecting, push merged CSV right away
+    // Push pending local logs or config changes right away
     if (state.drive.dirty) {
       await syncLogsToDrive();
     }
+    if (state.drive.configDirty) {
+      await syncPersonalConfigToDrive();
+    }
 
     notify();
-    return { folderId, fileId, count: merged.length, videoCount };
+    return { folderId, fileId, configFileId, count: merged.length, videoCount };
   } catch (err) {
     setDriveState({
       connecting: false,
@@ -358,6 +375,67 @@ export async function syncLogsToDrive() {
     });
     throw err;
   }
+}
+
+/**
+ * Guarda config_personal.json (títulos, horarios, tiempos y ejercicios propios) en Google Drive.
+ */
+export async function syncPersonalConfigToDrive() {
+  if (!hasActiveToken() || !state.drive.configFileId) {
+    throw new Error('Sesión de Drive no activa. Conéctate primero.');
+  }
+
+  setDriveState({ syncing: true, statusMessage: 'Guardando configuración personal en Drive…' });
+
+  try {
+    const jsonBody = JSON.stringify(
+      {
+        ...normalizePersonalConfig(state.personalConfig),
+        updatedAt: new Date().toISOString()
+      },
+      null,
+      2
+    );
+
+    const res = await driveFetch(
+      `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(state.drive.configFileId)}?uploadType=media`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: jsonBody
+      }
+    );
+
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`Drive rechazó el guardado de configuración (${res.status}): ${txt.slice(0, 120)}`);
+    }
+
+    setDriveState({
+      syncing: false,
+      configDirty: false,
+      lastSyncAt: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+      statusMessage: 'Configuración personal sincronizada con Drive'
+    });
+  } catch (err) {
+    setDriveState({
+      syncing: false,
+      statusMessage: `No se pudo guardar config: ${err.message}`
+    });
+    throw err;
+  }
+}
+
+let configAutoSyncTimer = null;
+
+export function scheduleConfigAutoSync(onError) {
+  if (!hasActiveToken() || !state.drive.configFileId) return;
+  if (configAutoSyncTimer) clearTimeout(configAutoSyncTimer);
+  configAutoSyncTimer = setTimeout(() => {
+    syncPersonalConfigToDrive().catch((err) => {
+      if (onError) onError(err);
+    });
+  }, 700);
 }
 
 /**
@@ -604,7 +682,9 @@ export function disconnectDriveSession() {
     videoLoadingKey: null,
     videoUpload: null,
     fileId: null,
-    statusMessage: 'Desconectado · Sesión cerrada en memoria'
+    configFileId: null,
+    configDirty: false,
+    statusMessage: 'Desconectado · Modo local (CSV y archivos)'
   });
 }
 
@@ -807,4 +887,68 @@ async function ensureCsvFile(folderId, filename) {
   if (!createRes.ok) throw new Error(`Error creando CSV en Drive (${createRes.status})`);
   const created = await createRes.json();
   return { fileId: created.id, remoteLogs: [], created: true };
+}
+
+async function ensureConfigFile(folderId, filename) {
+  const safeName = filename.replace(/'/g, "\\'");
+  const q = `name='${safeName}' and '${folderId}' in parents and trashed=false`;
+  const listRes = await driveFetch(
+    `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=5`
+  );
+  if (!listRes.ok) throw new Error(`Error buscando configuración en Drive (${listRes.status})`);
+  const data = await listRes.json();
+
+  if (data.files && data.files.length > 0) {
+    const configFileId = data.files[0].id;
+    const dlRes = await driveFetch(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(configFileId)}?alt=media`
+    );
+    let remoteConfig = null;
+    if (dlRes.ok) {
+      try {
+        remoteConfig = normalizePersonalConfig(await dlRes.json());
+      } catch {
+        remoteConfig = null;
+      }
+    }
+    return { configFileId, remoteConfig, created: false };
+  }
+
+  const boundary = 'axion_cfg_boundary_' + Date.now();
+  const metadata = JSON.stringify({
+    name: filename,
+    mimeType: 'application/json',
+    parents: [folderId]
+  });
+  const initialJson = JSON.stringify(
+    {
+      ...normalizePersonalConfig(state.personalConfig),
+      updatedAt: new Date().toISOString()
+    },
+    null,
+    2
+  );
+
+  const body =
+    `--${boundary}\r\n` +
+    `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+    `${metadata}\r\n` +
+    `--${boundary}\r\n` +
+    `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+    `${initialJson}\r\n` +
+    `--${boundary}--`;
+
+  const createRes = await driveFetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': `multipart/related; boundary=${boundary}`
+      },
+      body
+    }
+  );
+  if (!createRes.ok) throw new Error(`Error creando config_personal.json en Drive (${createRes.status})`);
+  const created = await createRes.json();
+  return { configFileId: created.id, remoteConfig: null, created: true };
 }

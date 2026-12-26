@@ -4,8 +4,8 @@
  */
 
 import { parseToml } from './toml-parser.js';
-import { state, setState, setDriveState, subscribe } from './state.js';
-import { getRecommendedCategoryId, getLocalTimeHMS, getTodayWeekdayKey } from './schedule.js';
+import { state, setState, setDriveState, setBaseRoutines, subscribe } from './state.js';
+import { getLocalTimeHMS, getTodayWeekdayKey } from './schedule.js';
 import { soundEngine } from './audio.js';
 import { initMathCanvas } from './math-canvas.js';
 import { createRunner } from './runner.js';
@@ -99,23 +99,22 @@ async function boot() {
   try {
     const { config, categories } = await loadAllRoutines();
 
-    const recommendedId = getRecommendedCategoryId(config.schedule || {});
     const audioEnabled = config.audio?.enabled_by_default !== false;
     soundEngine.configure({ enabled: audioEnabled, volume: config.audio?.volume ?? 0.24 });
+
+    setBaseRoutines(config, categories);
 
     setDriveState({
       clientId: config.google_drive?.client_id || '',
       folderName: config.google_drive?.folder_name || 'PersonalDevelopment_Rutinas',
-      csvFilename: config.google_drive?.csv_filename || 'progreso_rutinas.csv'
+      csvFilename: config.google_drive?.csv_filename || 'progreso_rutinas.csv',
+      configFilename: config.google_drive?.config_filename || 'config_personal.json'
     });
 
     setState({
       loaded: true,
       error: null,
-      config,
-      categories,
-      recommendedCategoryId: recommendedId,
-      activeCategoryId: recommendedId,
+      activeCategoryId: state.recommendedCategoryId,
       todayWeekday: getTodayWeekdayKey(),
       audioEnabled
     });

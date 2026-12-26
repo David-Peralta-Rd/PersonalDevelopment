@@ -25,8 +25,9 @@ volume = 0.25
 
 [google_drive]
 # Pega aquí tu OAuth 2.0 Web Client ID de Google Cloud Console para activar
-# la conexión de sesión única con Google Drive sin backend.
+# la conexión de sesión única con Google Drive sin backend (opcional).
 # Ejemplo: "1234567890-abcdefg.apps.googleusercontent.com"
 client_id = ""
 folder_name = "PersonalDevelopment_Rutinas"
 csv_filename = "progreso_rutinas.csv"
+config_filename = "config_personal.json"

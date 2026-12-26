@@ -1,10 +1,22 @@
 /**
  * Estado central reactivo en memoria.
- * Nota de diseño: el token OAuth de Google Drive y los registros cargados viven
- * exclusivamente en memoria durante la sesión activa (al recargar se cierra la sesión).
+ * Nota de diseño: el token OAuth de Google Drive, los registros CSV, la configuración
+ * personal y los videos de sesión viven en memoria (al recargar se cierra la sesión).
  */
 
-import { getLocalDateISO, getLocalTimeHMS, getTodayWeekdayKey } from './schedule.js';
+import {
+  getLocalDateISO,
+  getLocalTimeHMS,
+  getTodayWeekdayKey,
+  getRecommendedCategoryId
+} from './schedule.js';
+import {
+  createEmptyPersonalConfig,
+  normalizePersonalConfig,
+  applyPersonalConfig,
+  buildEffectiveSchedule,
+  slugifyExerciseId
+} from './personal-config.js';
 
 const listeners = new Set();
 
@@ -12,6 +24,8 @@ export const state = {
   loaded: false,
   error: null,
   config: {},
+  baseCategories: [],
+  personalConfig: createEmptyPersonalConfig(),
   categories: [],
   recommendedCategoryId: 'morning',
   activeCategoryId: 'morning',
@@ -27,6 +41,7 @@ export const state = {
     clientId: '',
     folderName: 'PersonalDevelopment_Rutinas',
     csvFilename: 'progreso_rutinas.csv',
+    configFilename: 'config_personal.json',
     connected: false,
     connecting: false,
     syncing: false,
@@ -34,20 +49,26 @@ export const state = {
     videosFolderId: null,
     videoFoldersByCategory: {}, // { morning: folderId, strength: folderId, night: folderId }
     fileId: null,
+    configFileId: null,
     videos: {}, // { "strength::flexiones-tempo": { fileId, name, mimeType, size, modifiedTime } }
     videoLoadingKey: null,
     videoUpload: null, // { key, percent, fileName } | null
     lastSyncAt: null,
     dirty: false,
-    statusMessage: 'Desconectado · Sesión local en memoria'
+    configDirty: false,
+    statusMessage: 'Desconectado · Modo local (CSV y archivos)'
   },
 
   // Modales activos
   detailExerciseKey: null, // `${categoryId}::${exerciseId}`
   driveModalOpen: false,
+  driveTab: 'local', // 'local' | 'drive'
   historyModalOpen: false,
   helpModalOpen: false,
-  helpTab: 'guide' // 'guide' | 'faq'
+  helpTab: 'guide', // 'guide' | 'faq'
+  configModalOpen: false,
+  configTab: 'blocks', // 'blocks' | 'exercises' | 'new'
+  editingExerciseKey: null // `${categoryId}::${exerciseId}`
 };
 
 export function subscribe(fn) {
@@ -73,6 +94,137 @@ export function setState(patch) {
 export function setDriveState(patch) {
   Object.assign(state.drive, patch);
   notify();
+}
+
+function recomputeCategoriesAndSchedule() {
+  state.categories = applyPersonalConfig(state.baseCategories, state.personalConfig);
+  const effSchedule = buildEffectiveSchedule(state.config, state.personalConfig);
+  state.recommendedCategoryId = getRecommendedCategoryId(effSchedule);
+}
+
+export function setBaseRoutines(config, baseCategories) {
+  state.config = config || {};
+  state.baseCategories = baseCategories || [];
+  recomputeCategoriesAndSchedule();
+}
+
+export function setPersonalConfig(nextConfig, { markDirty = true } = {}) {
+  state.personalConfig = normalizePersonalConfig(nextConfig);
+  state.personalConfig.updatedAt = new Date().toISOString();
+  recomputeCategoriesAndSchedule();
+  if (markDirty) {
+    state.drive.configDirty = true;
+  }
+  notify();
+}
+
+export function updateCategoryPreference(categoryId, patch) {
+  const next = normalizePersonalConfig(state.personalConfig);
+  next.categories[categoryId] = {
+    ...(next.categories[categoryId] || {}),
+    ...patch
+  };
+  setPersonalConfig(next, { markDirty: true });
+}
+
+export function saveExerciseCustomization(categoryId, exerciseId, patch) {
+  const next = normalizePersonalConfig(state.personalConfig);
+  const customIdx = next.customExercises.findIndex(
+    (item) => item.categoryId === categoryId && item.id === exerciseId
+  );
+
+  if (customIdx !== -1) {
+    next.customExercises[customIdx] = {
+      ...next.customExercises[customIdx],
+      ...patch
+    };
+  } else {
+    const key = `${categoryId}::${exerciseId}`;
+    next.exerciseOverrides[key] = {
+      ...(next.exerciseOverrides[key] || {}),
+      ...patch
+    };
+  }
+  setPersonalConfig(next, { markDirty: true });
+}
+
+export function resetExerciseCustomization(categoryId, exerciseId) {
+  const next = normalizePersonalConfig(state.personalConfig);
+  const key = `${categoryId}::${exerciseId}`;
+  delete next.exerciseOverrides[key];
+  setPersonalConfig(next, { markDirty: true });
+}
+
+export function addCustomExercise({
+  categoryId,
+  name,
+  subtitle = '',
+  id = '',
+  split = 'Personalizado',
+  days = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'],
+  mode = 'reps',
+  sets = 3,
+  reps = '10-12',
+  duration_sec = 45,
+  rest_sec = 60,
+  tempo = '2-1-2-0',
+  track_weight = false,
+  default_weight_kg = 0,
+  breathing = '',
+  cues = [],
+  common_mistakes = [],
+  muscles_primary = []
+}) {
+  const next = normalizePersonalConfig(state.personalConfig);
+  const cat = state.categories.find((c) => c.id === categoryId);
+  const existingIds = new Set((cat?.exercises || []).map((e) => e.id));
+
+  let finalId = slugifyExerciseId(id || name);
+  let suffix = 2;
+  while (existingIds.has(finalId)) {
+    finalId = `${slugifyExerciseId(id || name)}-${suffix}`;
+    suffix += 1;
+  }
+
+  const maxOrder = (cat?.exercises || []).reduce(
+    (max, ex) => Math.max(max, Number(ex.order) || 0),
+    0
+  );
+
+  const newExercise = {
+    id: finalId,
+    categoryId,
+    name: String(name || 'Nuevo ejercicio').trim(),
+    subtitle: String(subtitle || '').trim(),
+    order: maxOrder + 1,
+    enabled: true,
+    days: Array.isArray(days) && days.length > 0 ? days : ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'],
+    split: String(split || 'Personalizado').trim(),
+    mode: mode === 'time' ? 'time' : 'reps',
+    sets: Math.max(1, Number(sets) || 3),
+    reps: mode === 'time' ? '' : String(reps || '10'),
+    duration_sec: mode === 'time' ? Math.max(5, Number(duration_sec) || 45) : 0,
+    rest_sec: Math.max(0, Number(rest_sec) || 0),
+    tempo: String(tempo || '2-1-2-0').trim(),
+    track_weight: Boolean(track_weight),
+    default_weight_kg: Number(default_weight_kg) || 0,
+    breathing: String(breathing || '').trim(),
+    cues: Array.isArray(cues) ? cues.filter(Boolean) : [],
+    common_mistakes: Array.isArray(common_mistakes) ? common_mistakes.filter(Boolean) : [],
+    muscles_primary: Array.isArray(muscles_primary) ? muscles_primary.filter(Boolean) : []
+  };
+
+  next.customExercises.push(newExercise);
+  setPersonalConfig(next, { markDirty: true });
+  return newExercise;
+}
+
+export function deleteCustomExercise(categoryId, exerciseId) {
+  const next = normalizePersonalConfig(state.personalConfig);
+  next.customExercises = next.customExercises.filter(
+    (item) => !(item.categoryId === categoryId && item.id === exerciseId)
+  );
+  setPersonalConfig(next, { markDirty: true });
 }
 
 export function getActiveCategory() {
@@ -171,12 +323,10 @@ export function getProgressSummary() {
     completedExercisesToday += catDone;
   }
 
-  // Unique logged dates for streak calculation
   const uniqueDates = [...new Set(state.logs.map((r) => r.fecha).filter(Boolean))].sort().reverse();
   let streak = 0;
   if (uniqueDates.length > 0) {
     const cursor = new Date();
-    // If no log today yet, check starting from yesterday
     if (uniqueDates[0] !== today) {
       cursor.setDate(cursor.getDate() - 1);
     }
