@@ -790,13 +790,82 @@
   word-break: break-word;
 }
 
+/* Routine & Schedule Customizer Modal */
+.config-blocks-list,
+.config-ex-list {
+  display: grid;
+  gap: 12px;
+}
+
+.config-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.config-ex-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(6, 10, 18, 0.68);
+  border: 1px solid rgba(196, 218, 245, 0.1);
+}
+
+.config-ex-row.is-disabled {
+  opacity: 0.55;
+}
+
+.day-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.day-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(5, 9, 17, 0.78);
+  border: 1px solid var(--glass-border);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.day-check-pill input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.config-footer-bar {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(196, 218, 245, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 820px) {
   .modal-backdrop {
     padding: 12px;
   }
   .detail-grid,
-  .drive-grid {
+  .drive-grid,
+  .config-form-grid {
     grid-template-columns: 1fr;
+  }
+  .config-ex-row {
+    flex-direction: column;
+    align-items: flex-start;
   }
   .modal-scroll {
     padding: 18px 14px;

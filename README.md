@@ -53,45 +53,50 @@ python3 -m http.server 8080
 
 ---
 
-## Videos de ejercicios (Google Drive personal o locales en el proyecto)
+## Personalización visual (sin tocar código) y archivos portables
 
-La aplicación resuelve automáticamente el video de cada ejercicio en este orden de prioridad:
-1. **Video personal en tu Google Drive** (si tu sesión está conectada y subiste un video desde la app).
-2. **Video local del repositorio** en `src/media/videos/<categoria>/<id-del-ejercicio>.mp4` (o `.webm`).
-3. **Diagrama geométrico animado de tempo o respiración** junto con pasos técnicos, respiración y errores comunes.
+Cualquier persona que use la página puede adaptarla a su propia rutina desde el botón **⚙ Configurar**:
+- **Bloques y horarios:** cambiar nombres, títulos, subtítulos y ventanas horarias de Mañana, Tarde/Fuerza y Noche.
+- **Tiempos y visibilidad:** ajustar series, repeticiones, segundos, descansos, tempo y días de cualquier ejercicio, u ocultar los que no realice.
+- **Ejercicios propios:** crear nuevos ejercicios en cualquier bloque con su `id` y video vinculado.
+- **Portabilidad (`config_personal.json` + CSV):** en **Datos / CSV** se pueden exportar e importar tanto el historial (`progreso_rutinas.csv`) como la configuración personal (`config_personal.json`) sin necesidad de cuenta ni backend.
 
-### Subir y reproducir tus propios videos en Google Drive
-Al conectar tu sesión en **Drive · Conectar**, la app crea automáticamente en tu Drive:
+---
+
+## Videos de ejercicios (Carpeta local, Google Drive opcional o repositorio)
+
+La vinculación funciona por `id` de ejercicio (`<id>.mp4`, `.webm` o `.mov`) siguiendo esta prioridad automática:
+1. **Video local cargado en esta sesión** (desde **Datos / CSV → 📂 Vincular carpeta local** o desde **Detalles** de cada ejercicio; 0 configuración, sin subir archivos).
+2. **Video personal en Google Drive** (si tu sesión está conectada y subiste el video desde la app).
+3. **Video local del repositorio** en `src/media/videos/<categoria>/<id>.mp4` (o el definido en `[media].video`).
+4. **Diagrama geométrico animado de tempo o respiración** junto con pasos técnicos, respiración y errores comunes.
+
+---
+
+## Sincronización opcional por sesión con Google Drive (CSV, Config y Videos)
+
+Quien desee nube propia gratuita puede conectar su propio Google OAuth Client ID en **Datos / CSV → Google Drive Opcional** (usando el permiso mínimo `drive.file`). Al conectar, la app crea y sincroniza automáticamente:
 
 ```text
 PersonalDevelopment_Rutinas/
-├── progreso_rutinas.csv
+├── progreso_rutinas.csv       # Historial compatible con Excel y Google Sheets
+├── config_personal.json       # Títulos, horarios, tiempos y ejercicios propios
 └── videos/
     ├── morning/
     ├── strength/
     └── night/
 ```
 
-- **Importante (`drive.file`):** por privacidad, Google solo permite leer archivos subidos desde la propia página. Sube, reemplaza o quita tus clips (`.mp4`, `.webm` o `.mov`, recomendados < 25 MB) directamente desde el botón **☁ Subir mi video a Drive** dentro de **Detalles** de cada ejercicio.
-- Dentro de la página tienes el botón **? Ayuda** en la barra superior con la guía paso a paso y preguntas frecuentes (FAQ).
-
----
-
-## Sincronización por sesión con Google Drive (CSV y Videos gratis sin backend)
-
-Usa **Google Identity Services (OAuth 2.0 en navegador)** con el permiso mínimo `drive.file` (solo accede a la carpeta `PersonalDevelopment_Rutinas` creada por esta app):
-
 - El token de acceso y la caché temporal de reproducción (`Blob URLs`) viven **únicamente en memoria RAM** durante la sesión abierta y se liberan automáticamente al recargar la pestaña.
-- El archivo `progreso_rutinas.csv` es UTF-8 con BOM, compatible directamente con Google Sheets y Microsoft Excel.
-- También puedes descargar o importar tu CSV localmente en cualquier momento sin conectar Drive.
+- Dentro de la página tienes el botón **? Ayuda** con la guía paso a paso y preguntas frecuentes (FAQ).
 
-### Configuración única del OAuth Client ID (gratis)
+### Configuración única del OAuth Client ID (opcional, gratis)
 1. En [Google Cloud Console](https://console.cloud.google.com/), crea un proyecto y habilita **Google Drive API**.
 2. Configura la pantalla de consentimiento OAuth como **Externo** y agrega tu correo como usuario de prueba.
 3. En **Credenciales → Crear credenciales → ID de cliente OAuth → Aplicación web**, agrega en **Orígenes de JavaScript autorizados**:
    - `https://david-peralta-rd.github.io`
    - `http://localhost:8080` (opcional para pruebas locales)
-4. Pega tu **Client ID** en `src/config/app.toml` en el campo `client_id` (o ingrésalo directamente en el panel **Drive · Conectar** dentro de la app).
+4. Pega tu **Client ID** en `src/config/app.toml` en el campo `client_id` o ingrésalo en **Datos / CSV → Google Drive Opcional**.
 
 ---
 

@@ -416,20 +416,21 @@
   }
   .topbar-actions {
     width: 100%;
-    justify-content: space-between;
-    flex-wrap: nowrap;
-    gap: 5px;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
   }
   .topbar-actions .status-pill,
   .topbar-actions .btn--sm {
-    padding: 6px 8px;
-    font-size: 11px;
+    padding: 6px 9px;
+    font-size: 11.5px;
   }
   .topbar-actions .btn--icon {
     width: 31px;
     height: 31px;
     padding: 4px;
     flex-shrink: 0;
+    margin-left: auto;
   }
   .clock-readout {
     display: none;
