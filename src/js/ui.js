@@ -946,7 +946,7 @@ export function createUI({ rootEl, runner, mathCanvas }) {
                 </div>
 
                 <div class="field">
-                  <label for="drive-client-id-input">Tu Google OAuth 2.0 Web Client ID (opcional, también puedes fijarlo en src/config/app.toml)</label>
+                  <label for="drive-client-id-input">Google OAuth 2.0 Web Client ID</label>
                   <input
                     id="drive-client-id-input"
                     class="input mono"
@@ -954,6 +954,9 @@ export function createUI({ rootEl, runner, mathCanvas }) {
                     placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com"
                     value="${escapeAttr(d.clientId || '')}"
                   />
+                  <span style="font-size:12px;color:var(--text-muted);">
+                    Si el ID preconfigurado pertenece al propietario en modo privado y no estás autorizado, puedes usar la pestaña <strong>Archivos Locales (CSV/JSON)</strong> o reemplazar este campo con tu propio Client ID.
+                  </span>
                 </div>
 
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
