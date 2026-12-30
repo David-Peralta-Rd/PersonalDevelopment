@@ -53,7 +53,9 @@ import {
   setLocalSessionVideo,
   removeLocalSessionVideo,
   clearAllLocalSessionVideos,
-  matchLocalVideoFiles
+  matchLocalVideoFiles,
+  buildUniqueExerciseId,
+  findDuplicateExerciseInCategory
 } from './personal-config.js';
 import { renderHelpModal } from './help-modal.js';
 import { renderConfigModal } from './config-modal.js';
@@ -377,16 +379,35 @@ export function createUI({ rootEl, runner, mathCanvas }) {
         <main class="exercise-grid" id="exercise-grid">
           ${
             filteredExercises.length === 0
-              ? `
-                <div class="empty-state math-panel">
-                  <p style="font-size:16px;color:var(--text-primary);margin:0 0 8px;">No hay ejercicios asignados a este día en ${escapeHtml(activeCat.name)}.</p>
-                  <p style="margin:0 0 16px;">Día ideal para recuperación activa, cambia el filtro a <strong>Todos</strong> o crea un ejercicio propio en <strong>⚙ Configurar</strong>.</p>
-                  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-                    <button type="button" class="btn btn--primary" data-action="select-day" data-day="all">Ver todos</button>
-                    <button type="button" class="btn btn--ghost" data-action="open-config-new">+ Crear ejercicio propio</button>
+              ? activeCat.exercises.filter((e) => e.enabled !== false).length === 0
+                ? `
+                  <div class="empty-state math-panel">
+                    <span class="math-vertex math-vertex--tl">CATÁLOGO LIMPIO · ${escapeHtml(activeCat.name.toUpperCase())}</span>
+                    <p style="font-size:17px;font-weight:600;color:var(--text-primary);margin:0 0 8px;">Tu bloque de ${escapeHtml(activeCat.name)} está listo para personalizarse</p>
+                    <p style="margin:0 auto 18px;max-width:52ch;">
+                      Agrega tus propios ejercicios (cada uno recibe automáticamente un ID único como <code>tarde_01_pesas_en_mancuerna.mp4</code>) o conecta tu Google Drive / importa tu archivo <code>config_personal.json</code>.
+                    </p>
+                    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                      <button type="button" class="btn btn--primary" data-action="open-config-new">+ Crear primer ejercicio</button>
+                      ${
+                        !state.drive.connected
+                          ? `<button type="button" class="btn btn--ghost" data-action="open-drive-tab">☁ Conectar Google Drive</button>`
+                          : ''
+                      }
+                      <button type="button" class="btn btn--ghost" data-action="open-data">↑ Importar config JSON</button>
+                    </div>
                   </div>
-                </div>
-              `
+                `
+                : `
+                  <div class="empty-state math-panel">
+                    <p style="font-size:16px;color:var(--text-primary);margin:0 0 8px;">No hay ejercicios asignados a este día en ${escapeHtml(activeCat.name)}.</p>
+                    <p style="margin:0 0 16px;">Día ideal para recuperación activa, cambia el filtro a <strong>Todos</strong> o crea un ejercicio propio en <strong>⚙ Configurar</strong>.</p>
+                    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                      <button type="button" class="btn btn--primary" data-action="select-day" data-day="all">Ver todos</button>
+                      <button type="button" class="btn btn--ghost" data-action="open-config-new">+ Crear ejercicio propio</button>
+                    </div>
+                  </div>
+                `
               : filteredExercises
                   .map((ex, idx) => renderExerciseCard(activeCat, ex, idx, filteredExercises.length))
                   .join('')
@@ -1320,22 +1341,26 @@ export function createUI({ rootEl, runner, mathCanvas }) {
       const exId = form.dataset.exId;
       const days = fd.getAll('days').map(String);
       const mode = fd.get('mode') === 'time' ? 'time' : 'reps';
-      saveExerciseCustomization(catId, exId, {
-        name: String(fd.get('name') || '').trim(),
-        subtitle: String(fd.get('subtitle') || '').trim(),
-        mode,
-        sets: Math.max(1, Number(fd.get('sets')) || 1),
-        reps: mode === 'time' ? '' : String(fd.get('reps') || '10').trim(),
-        duration_sec: mode === 'time' ? Math.max(5, Number(fd.get('duration_sec')) || 45) : 0,
-        rest_sec: Math.max(0, Number(fd.get('rest_sec')) || 0),
-        tempo: String(fd.get('tempo') || '2-1-2-0').trim(),
-        split: String(fd.get('split') || '').trim(),
-        order: Math.max(1, Number(fd.get('order')) || 1),
-        days: days.length > 0 ? days : WEEKDAYS.map((d) => d.key)
-      });
-      setState({ editingExerciseKey: null });
-      scheduleConfigAutoSync((err) => showToast(`Sync config: ${err.message}`, 'warn'));
-      showToast('Tiempos y datos del ejercicio guardados.', 'ok');
+      try {
+        saveExerciseCustomization(catId, exId, {
+          name: String(fd.get('name') || '').trim(),
+          subtitle: String(fd.get('subtitle') || '').trim(),
+          mode,
+          sets: Math.max(1, Number(fd.get('sets')) || 1),
+          reps: mode === 'time' ? '' : String(fd.get('reps') || '10').trim(),
+          duration_sec: mode === 'time' ? Math.max(5, Number(fd.get('duration_sec')) || 45) : 0,
+          rest_sec: Math.max(0, Number(fd.get('rest_sec')) || 0),
+          tempo: String(fd.get('tempo') || '2-1-2-0').trim(),
+          split: String(fd.get('split') || '').trim(),
+          order: Math.max(1, Number(fd.get('order')) || 1),
+          days: days.length > 0 ? days : WEEKDAYS.map((d) => d.key)
+        });
+        setState({ editingExerciseKey: null });
+        scheduleConfigAutoSync((err) => showToast(`Sync config: ${err.message}`, 'warn'));
+        showToast('Tiempos y datos del ejercicio guardados.', 'ok');
+      } catch (err) {
+        showToast(err.message, 'err');
+      }
     } else if (kind === 'create-exercise') {
       const categoryId = String(fd.get('categoryId') || 'strength');
       const mode = fd.get('mode') === 'time' ? 'time' : 'reps';
@@ -1345,23 +1370,28 @@ export function createUI({ rootEl, runner, mathCanvas }) {
         .map((line) => line.trim())
         .filter(Boolean);
 
-      const created = addCustomExercise({
-        categoryId,
-        name: String(fd.get('name') || '').trim(),
-        id: String(fd.get('id') || '').trim(),
-        subtitle: String(fd.get('subtitle') || '').trim(),
-        split: String(fd.get('split') || 'Personalizado').trim(),
-        days: days.length > 0 ? days : WEEKDAYS.map((d) => d.key),
-        mode,
-        sets: Number(fd.get('sets')) || 3,
-        reps: String(fd.get('reps') || '10-12').trim(),
-        duration_sec: Number(fd.get('duration_sec')) || 45,
-        rest_sec: Number(fd.get('rest_sec')) || 60,
-        tempo: String(fd.get('tempo') || '2-1-2-0').trim(),
-        track_weight: Boolean(fd.get('track_weight')),
-        breathing: String(fd.get('breathing') || '').trim(),
-        cues: cuesRaw
-      });
+      let created = null;
+      try {
+        created = addCustomExercise({
+          categoryId,
+          name: String(fd.get('name') || '').trim(),
+          subtitle: String(fd.get('subtitle') || '').trim(),
+          split: String(fd.get('split') || 'Personalizado').trim(),
+          days: days.length > 0 ? days : WEEKDAYS.map((d) => d.key),
+          mode,
+          sets: Number(fd.get('sets')) || 3,
+          reps: String(fd.get('reps') || '10-12').trim(),
+          duration_sec: Number(fd.get('duration_sec')) || 45,
+          rest_sec: Number(fd.get('rest_sec')) || 60,
+          tempo: String(fd.get('tempo') || '2-1-2-0').trim(),
+          track_weight: Boolean(fd.get('track_weight')),
+          breathing: String(fd.get('breathing') || '').trim(),
+          cues: cuesRaw
+        });
+      } catch (err) {
+        showToast(err.message, 'err');
+        return;
+      }
 
       const fileInput = form.querySelector('#new-ex-video');
       const videoFile = fileInput?.files?.[0] || null;
@@ -1378,7 +1408,7 @@ export function createUI({ rootEl, runner, mathCanvas }) {
         if (state.drive.connected) {
           try {
             await uploadDriveVideo({ categoryId, exerciseId: created.id, file: videoFile });
-            showToast(`Video subido a Drive en videos/${categoryId}/${created.id}.`, 'ok');
+            showToast(`Video subido a Drive como ${created.id} en videos/${categoryId}/.`, 'ok');
           } catch (err) {
             showToast(`Ejercicio creado, pero el video falló: ${err.message}`, 'err');
           }
@@ -1391,9 +1421,48 @@ export function createUI({ rootEl, runner, mathCanvas }) {
     }
   });
 
+  // Live preview of formatted unique ID & duplicate check in Create Exercise form
+  function updateNewExercisePreview() {
+    const form = rootEl.querySelector('#form-create-exercise');
+    if (!form) return;
+    const catSelect = form.querySelector('#new-ex-cat');
+    const nameInput = form.querySelector('#new-ex-name');
+    const previewEl = form.querySelector('#new-ex-id-preview');
+    const dupEl = form.querySelector('#new-ex-dup-warning');
+    const submitBtn = form.querySelector('#btn-submit-new-exercise');
+    if (!catSelect || !nameInput || !previewEl) return;
+
+    const catId = catSelect.value || 'strength';
+    const cat = state.categories.find((c) => c.id === catId);
+    const existingList = cat?.exercises || [];
+    const rawName = nameInput.value.trim();
+
+    const previewId = buildUniqueExerciseId(catId, rawName || 'Pesas en Mancuerna', existingList);
+    previewEl.textContent = `${previewId}.mp4`;
+
+    const dup = rawName ? findDuplicateExerciseInCategory(rawName, existingList) : null;
+    if (dup && dupEl) {
+      dupEl.textContent = `⚠ Nombre duplicado en ${cat?.name || catId}`;
+      dupEl.style.display = 'inline';
+      if (submitBtn) submitBtn.disabled = true;
+    } else if (dupEl) {
+      dupEl.textContent = '';
+      dupEl.style.display = 'none';
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+
+  rootEl.addEventListener('input', (e) => {
+    if (e.target.id === 'new-ex-name') {
+      updateNewExercisePreview();
+    }
+  });
+
   // Change listeners: Client ID, CSV import, Config JSON import, Local video folder/file, Drive video upload
   rootEl.addEventListener('change', async (e) => {
-    if (e.target.id === 'drive-client-id-input') {
+    if (e.target.id === 'new-ex-cat') {
+      updateNewExercisePreview();
+    } else if (e.target.id === 'drive-client-id-input') {
       setDriveState({ clientId: e.target.value.trim() });
     } else if (e.target.id === 'input-import-csv') {
       const file = e.target.files?.[0];

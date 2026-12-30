@@ -130,18 +130,104 @@ export function applyPersonalConfig(baseCategories = [], personalConfig = create
   });
 }
 
+export const CATEGORY_ID_PREFIX = {
+  morning: 'manana',
+  strength: 'tarde',
+  night: 'noche'
+};
+
+export function getCategoryPrefix(categoryId) {
+  if (CATEGORY_ID_PREFIX[categoryId]) return CATEGORY_ID_PREFIX[categoryId];
+  return formatExerciseSlug(categoryId) || 'bloque';
+}
+
 /**
- * Genera un slug seguro para usar como id único de ejercicio (y nombre de archivo de video).
+ * Formatea un nombre de ejercicio en minúsculas separadas por guion bajo.
+ * Ejemplo: "Pesas en Mancuerna" -> "pesas_en_mancuerna"
  */
-export function slugifyExerciseId(name) {
-  const base = String(name || 'ejercicio')
+export function formatExerciseSlug(name) {
+  return String(name || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
-  return base || `ejercicio-${Date.now().toString(36)}`;
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 48);
+}
+
+/**
+ * Calcula el siguiente número secuencial disponible dentro de una categoría (1, 2, 3...).
+ */
+export function getNextExerciseNumber(categoryId, existingExercises = []) {
+  const prefix = getCategoryPrefix(categoryId);
+  const seqRe = new RegExp(`^${prefix}_(\\d+)_`);
+  let maxNum = existingExercises.length;
+
+  for (const ex of existingExercises) {
+    const orderNum = Number(ex.order);
+    if (Number.isFinite(orderNum) && orderNum > maxNum) {
+      maxNum = orderNum;
+    }
+    const match = String(ex.id || '').match(seqRe);
+    if (match) {
+      const parsed = Number(match[1]);
+      if (Number.isFinite(parsed) && parsed > maxNum) {
+        maxNum = parsed;
+      }
+    }
+  }
+
+  return maxNum + 1;
+}
+
+/**
+ * Genera el ID único y nombre base de video para un ejercicio en su categoría:
+ * Formato: `<manana|tarde|noche>_<NN>_<nombre_formateado>`
+ * Ejemplo: `tarde_01_pesas_en_mancuerna`
+ */
+export function buildUniqueExerciseId(categoryId, name, existingExercises = []) {
+  const prefix = getCategoryPrefix(categoryId);
+  const slug = formatExerciseSlug(name) || 'ejercicio';
+  const existingIds = new Set(existingExercises.map((e) => String(e.id || '').toLowerCase()));
+
+  let num = getNextExerciseNumber(categoryId, existingExercises);
+  let candidate = `${prefix}_${String(num).padStart(2, '0')}_${slug}`;
+  while (existingIds.has(candidate)) {
+    num += 1;
+    candidate = `${prefix}_${String(num).padStart(2, '0')}_${slug}`;
+  }
+  return candidate;
+}
+
+/**
+ * Verifica si ya existe un ejercicio con el mismo nombre formateado en la misma carpeta/categoría.
+ */
+export function findDuplicateExerciseInCategory(
+  name,
+  existingExercises = [],
+  excludeExerciseId = null
+) {
+  const targetSlug = formatExerciseSlug(name);
+  if (!targetSlug) return null;
+
+  for (const ex of existingExercises) {
+    if (excludeExerciseId && ex.id === excludeExerciseId) continue;
+    const existingSlug = formatExerciseSlug(ex.name);
+    const idStripped = String(ex.id || '')
+      .toLowerCase()
+      .replace(/^(manana|tarde|noche)_\d+_/, '');
+    if (existingSlug === targetSlug || idStripped === targetSlug) {
+      return { existing: ex, slug: targetSlug };
+    }
+  }
+  return null;
+}
+
+/**
+ * Alias de compatibilidad.
+ */
+export function slugifyExerciseId(name) {
+  return formatExerciseSlug(name) || `ejercicio_${Date.now().toString(36)}`;
 }
 
 /**

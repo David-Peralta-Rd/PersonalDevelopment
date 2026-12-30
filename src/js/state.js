@@ -15,7 +15,9 @@ import {
   normalizePersonalConfig,
   applyPersonalConfig,
   buildEffectiveSchedule,
-  slugifyExerciseId
+  buildUniqueExerciseId,
+  findDuplicateExerciseInCategory,
+  formatExerciseSlug
 } from './personal-config.js';
 
 const listeners = new Set();
@@ -128,6 +130,22 @@ export function updateCategoryPreference(categoryId, patch) {
 }
 
 export function saveExerciseCustomization(categoryId, exerciseId, patch) {
+  const cat = state.categories.find((c) => c.id === categoryId);
+  const existingList = cat?.exercises || [];
+
+  if (patch.name !== undefined) {
+    const trimmedName = String(patch.name || '').trim();
+    if (!trimmedName || !formatExerciseSlug(trimmedName)) {
+      throw new Error('Ingresa un nombre válido para el ejercicio.');
+    }
+    const dup = findDuplicateExerciseInCategory(trimmedName, existingList, exerciseId);
+    if (dup) {
+      throw new Error(
+        `Ya existe "${dup.existing.name}" (${dup.slug}) en la carpeta de ${cat?.name || categoryId}. No puede haber dos nombres iguales en la misma carpeta.`
+      );
+    }
+  }
+
   const next = normalizePersonalConfig(state.personalConfig);
   const customIdx = next.customExercises.findIndex(
     (item) => item.categoryId === categoryId && item.id === exerciseId
@@ -159,7 +177,6 @@ export function addCustomExercise({
   categoryId,
   name,
   subtitle = '',
-  id = '',
   split = 'Personalizado',
   days = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'],
   mode = 'reps',
@@ -175,18 +192,24 @@ export function addCustomExercise({
   common_mistakes = [],
   muscles_primary = []
 }) {
-  const next = normalizePersonalConfig(state.personalConfig);
-  const cat = state.categories.find((c) => c.id === categoryId);
-  const existingIds = new Set((cat?.exercises || []).map((e) => e.id));
-
-  let finalId = slugifyExerciseId(id || name);
-  let suffix = 2;
-  while (existingIds.has(finalId)) {
-    finalId = `${slugifyExerciseId(id || name)}-${suffix}`;
-    suffix += 1;
+  const trimmedName = String(name || '').trim();
+  if (!trimmedName || !formatExerciseSlug(trimmedName)) {
+    throw new Error('Ingresa un nombre válido para el ejercicio.');
   }
 
-  const maxOrder = (cat?.exercises || []).reduce(
+  const next = normalizePersonalConfig(state.personalConfig);
+  const cat = state.categories.find((c) => c.id === categoryId);
+  const existingList = cat?.exercises || [];
+
+  const dup = findDuplicateExerciseInCategory(trimmedName, existingList);
+  if (dup) {
+    throw new Error(
+      `Ya existe "${dup.existing.name}" (${dup.slug}) en la carpeta de ${cat?.name || categoryId}. No puede haber dos nombres iguales en la misma carpeta.`
+    );
+  }
+
+  const finalId = buildUniqueExerciseId(categoryId, trimmedName, existingList);
+  const maxOrder = existingList.reduce(
     (max, ex) => Math.max(max, Number(ex.order) || 0),
     0
   );
@@ -194,7 +217,7 @@ export function addCustomExercise({
   const newExercise = {
     id: finalId,
     categoryId,
-    name: String(name || 'Nuevo ejercicio').trim(),
+    name: trimmedName,
     subtitle: String(subtitle || '').trim(),
     order: maxOrder + 1,
     enabled: true,

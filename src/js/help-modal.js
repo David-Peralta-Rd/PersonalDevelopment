@@ -92,14 +92,14 @@ function renderStepByStepGuide({ folderName, csvName, cfgName, originHint }) {
         <article class="help-step-card">
           <div class="help-step-num">02</div>
           <div>
-            <h3>Vincula tus videos fácilmente por ID</h3>
+            <h3>Vincula tus videos con ID único por bloque y nombre</h3>
             <p class="help-text">
-              Cada ejercicio tiene un <code>id</code> único (por ejemplo <code>flexiones-tempo</code>). Existen 3 vías compatibles:
+              Al crear un ejercicio, la app genera automáticamente su ID único y el nombre del video con el formato <code>&lt;bloque&gt;_&lt;numero&gt;_&lt;nombre_formateado&gt;.mp4</code> (por ejemplo: <code>tarde_01_pesas_en_mancuerna.mp4</code>) e impide nombres duplicados en la misma carpeta:
             </p>
             <ul class="guide-list">
-              <li><strong>Carpeta local (sin subir nada):</strong> en <strong>Datos / CSV → 📂 Vincular carpeta local</strong>, elige tu carpeta con archivos <code>&lt;id&gt;.mp4</code> (o subcarpetas <code>morning/</code>, <code>strength/</code>, <code>night/</code>) y se emparejan solos para la sesión.</li>
-              <li><strong>Video puntual:</strong> dentro de <strong>Detalles</strong> de cualquier ejercicio puedes elegir un clip local o subirlo a tu Google Drive.</li>
-              <li><strong>Videos en el repositorio:</strong> si haces fork del proyecto, coloca clips livianos en <code>src/media/videos/&lt;bloque&gt;/&lt;id&gt;.mp4</code>.</li>
+              <li><strong>Google Drive (subido desde la app):</strong> al subir un video desde <strong>+ Crear Ejercicio</strong> o <strong>Detalles</strong>, se guarda con ese nombre formateado dentro de <code>videos/morning/</code>, <code>strength/</code> o <code>night/</code>.</li>
+              <li><strong>Carpeta local (sin subir nada):</strong> en <strong>Datos / CSV → 📂 Vincular carpeta local</strong>, elige tu carpeta con videos nombrados con el mismo <code>id</code> y se emparejan solos para la sesión.</li>
+              <li><strong>Videos en el repositorio:</strong> si usas archivos fijos en GitHub, colócalos en <code>src/media/videos/&lt;bloque&gt;/&lt;id&gt;.mp4</code>.</li>
             </ul>
           </div>
         </article>

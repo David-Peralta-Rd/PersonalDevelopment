@@ -4,7 +4,7 @@
  */
 
 import { WEEKDAYS } from './schedule.js';
-import { getLocalSessionVideo } from './personal-config.js';
+import { getLocalSessionVideo, buildUniqueExerciseId } from './personal-config.js';
 
 export function renderConfigModal({
   isOpen,
@@ -176,57 +176,69 @@ function renderExercisesTab(categories, activeCategoryId, editingExerciseKey, dr
       </div>
 
       <div class="config-ex-list">
-        ${activeCat.exercises
-          .map((ex) => {
-            const key = `${activeCat.id}::${ex.id}`;
-            const isEditing = editingExerciseKey === key;
-            const hasLocalVid = Boolean(getLocalSessionVideo(activeCat.id, ex.id));
-            const hasDriveVid = Boolean(drive.videos?.[key]);
-            const vidTag = hasLocalVid
-              ? `<span class="tag tag--ok">🎬 Local</span>`
-              : hasDriveVid
-                ? `<span class="tag tag--ok">☁ Drive</span>`
-                : ex._videoExists
-                  ? `<span class="tag">▶ Repo</span>`
-                  : '';
-
-            if (isEditing) {
-              return renderInlineExerciseEditor(activeCat, ex);
-            }
-
-            return `
-              <div class="config-ex-row ${ex.enabled === false ? 'is-disabled' : ''}">
-                <div style="min-width:0;">
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <strong style="font-size:14px;">${escapeHtml(ex.name)}</strong>
-                    ${ex._isCustom ? `<span class="tag tag--accent">Propio</span>` : ''}
-                    ${ex.enabled === false ? `<span class="tag">Oculto</span>` : ''}
-                    ${vidTag}
-                  </div>
-                  <div class="mono" style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">
-                    id: <code>${escapeHtml(ex.id)}</code> · ${ex.sets}×${ex.mode === 'time' ? `${ex.duration_sec}s` : escapeHtml(ex.reps || '10')} · desc ${ex.rest_sec || 0}s · tempo ${escapeHtml(ex.tempo || '—')}
-                  </div>
-                </div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
-                  <button
-                    type="button"
-                    class="btn btn--sm btn--ghost"
-                    data-action="toggle-exercise-enabled"
-                    data-cat-id="${escapeAttr(activeCat.id)}"
-                    data-ex-id="${escapeAttr(ex.id)}"
-                  >${ex.enabled === false ? 'Mostrar' : 'Ocultar'}</button>
-                  <button
-                    type="button"
-                    class="btn btn--sm btn--primary"
-                    data-action="edit-exercise"
-                    data-cat-id="${escapeAttr(activeCat.id)}"
-                    data-ex-id="${escapeAttr(ex.id)}"
-                  >Editar</button>
-                </div>
+        ${
+          activeCat.exercises.length === 0
+            ? `
+              <div class="info-box" style="text-align:center;padding:24px;">
+                <p style="margin:0 0 8px;color:var(--text-primary);font-weight:600;">Aún no hay ejercicios en ${escapeHtml(activeCat.name)}.</p>
+                <p style="margin:0 0 14px;font-size:13px;color:var(--text-secondary);">
+                  Crea tu primer ejercicio personalizado o conecta tu Google Drive / importa tu archivo <code>config_personal.json</code>.
+                </p>
+                <button type="button" class="btn btn--sm btn--primary" data-action="select-config-tab" data-tab="new">+ Crear primer ejercicio en ${escapeHtml(activeCat.name)}</button>
               </div>
-            `;
-          })
-          .join('')}
+            `
+            : activeCat.exercises
+                .map((ex) => {
+                  const key = `${activeCat.id}::${ex.id}`;
+                  const isEditing = editingExerciseKey === key;
+                  const hasLocalVid = Boolean(getLocalSessionVideo(activeCat.id, ex.id));
+                  const hasDriveVid = Boolean(drive.videos?.[key]);
+                  const vidTag = hasLocalVid
+                    ? `<span class="tag tag--ok">🎬 Local</span>`
+                    : hasDriveVid
+                      ? `<span class="tag tag--ok">☁ Drive</span>`
+                      : ex._videoExists
+                        ? `<span class="tag">▶ Repo</span>`
+                        : '';
+
+                  if (isEditing) {
+                    return renderInlineExerciseEditor(activeCat, ex);
+                  }
+
+                  return `
+                    <div class="config-ex-row ${ex.enabled === false ? 'is-disabled' : ''}">
+                      <div style="min-width:0;">
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                          <strong style="font-size:14px;">${escapeHtml(ex.name)}</strong>
+                          ${ex._isCustom ? `<span class="tag tag--accent">Propio</span>` : ''}
+                          ${ex.enabled === false ? `<span class="tag">Oculto</span>` : ''}
+                          ${vidTag}
+                        </div>
+                        <div class="mono" style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">
+                          id: <code>${escapeHtml(ex.id)}</code> · ${ex.sets}×${ex.mode === 'time' ? `${ex.duration_sec}s` : escapeHtml(ex.reps || '10')} · desc ${ex.rest_sec || 0}s · tempo ${escapeHtml(ex.tempo || '—')}
+                        </div>
+                      </div>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+                        <button
+                          type="button"
+                          class="btn btn--sm btn--ghost"
+                          data-action="toggle-exercise-enabled"
+                          data-cat-id="${escapeAttr(activeCat.id)}"
+                          data-ex-id="${escapeAttr(ex.id)}"
+                        >${ex.enabled === false ? 'Mostrar' : 'Ocultar'}</button>
+                        <button
+                          type="button"
+                          class="btn btn--sm btn--primary"
+                          data-action="edit-exercise"
+                          data-cat-id="${escapeAttr(activeCat.id)}"
+                          data-ex-id="${escapeAttr(ex.id)}"
+                        >Editar</button>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')
+        }
       </div>
     </div>
   `;
@@ -244,7 +256,7 @@ function renderInlineExerciseEditor(cat, ex) {
 
       <div class="config-form-grid">
         <div class="field" style="margin-bottom:0;">
-          <label>Título del ejercicio</label>
+          <label>Título del ejercicio (único en este bloque)</label>
           <input class="input" name="name" type="text" required value="${escapeAttr(ex.name)}" />
         </div>
         <div class="field" style="margin-bottom:0;">
@@ -319,6 +331,13 @@ function renderInlineExerciseEditor(cat, ex) {
 }
 
 function renderCreateExerciseTab(categories, activeCategoryId, drive) {
+  const initialCat = categories.find((c) => c.id === activeCategoryId) || categories[0];
+  const sampleId = buildUniqueExerciseId(
+    initialCat?.id || 'strength',
+    'Pesas en Mancuerna',
+    initialCat?.exercises || []
+  );
+
   return `
     <form class="info-box" data-config-form="create-exercise" id="form-create-exercise">
       <div class="config-form-grid">
@@ -335,18 +354,23 @@ function renderCreateExerciseTab(categories, activeCategoryId, drive) {
         </div>
 
         <div class="field" style="margin-bottom:0;">
-          <label for="new-ex-name">Nombre del ejercicio *</label>
-          <input class="input" id="new-ex-name" name="name" type="text" required placeholder="Ej. Dominadas pronas asistidas" />
+          <label for="new-ex-name">Nombre del ejercicio * (único en esta carpeta)</label>
+          <input class="input" id="new-ex-name" name="name" type="text" required placeholder="Ej. Pesas en Mancuerna" />
         </div>
 
-        <div class="field" style="margin-bottom:0;">
-          <label for="new-ex-id">ID para vincular video (opcional, auto si lo dejas vacío)</label>
-          <input class="input mono" id="new-ex-id" name="id" type="text" placeholder="ej. dominadas-pronas (video: dominadas-pronas.mp4)" />
+        <div class="field" style="margin-bottom:0;grid-column:1 / -1;">
+          <label>ID único y archivo de video en Drive (automático)</label>
+          <div class="drive-video-bar" style="margin-top:0;">
+            <div class="drive-video-bar-row">
+              <span class="drive-video-meta">Archivo: <code id="new-ex-id-preview">${escapeHtml(sampleId)}.mp4</code></span>
+              <span id="new-ex-dup-warning" class="mono" style="font-size:11.5px;color:var(--danger);display:none;"></span>
+            </div>
+          </div>
         </div>
 
         <div class="field" style="margin-bottom:0;">
           <label for="new-ex-sub">Subtítulo / enfoque</label>
-          <input class="input" id="new-ex-sub" name="subtitle" type="text" placeholder="Ej. Fuerza vertical de espalda y bíceps" />
+          <input class="input" id="new-ex-sub" name="subtitle" type="text" placeholder="Ej. Fuerza controlada de tren superior" />
         </div>
 
         <div class="field" style="margin-bottom:0;">

@@ -541,7 +541,25 @@ export async function uploadDriveVideo({ categoryId, exerciseId, file }) {
   }
 
   const targetName = `${exerciseId}.${ext}`;
+  const targetNormalized = targetName.toLowerCase();
   const mimeType = file.type || (ext === 'webm' ? 'video/webm' : ext === 'mov' ? 'video/quicktime' : 'video/mp4');
+
+  // Verify no OTHER exercise already owns this exact video filename inside the same category folder
+  const collisionEntry = Object.entries(state.drive.videos || {}).find(([entryKey, meta]) => {
+    if (entryKey === key) return false;
+    const [entryCat] = entryKey.split('::');
+    if (entryCat !== categoryId) return false;
+    const existingBase = String(meta.name || '').toLowerCase().replace(/\.[^.]+$/, '');
+    return (
+      String(meta.name || '').toLowerCase() === targetNormalized ||
+      existingBase === String(exerciseId).toLowerCase()
+    );
+  });
+  if (collisionEntry) {
+    throw new Error(
+      `Ya existe un video llamado "${collisionEntry[1].name}" en esta carpeta de Drive. Usa un nombre diferente para evitar duplicados.`
+    );
+  }
 
   setDriveState({
     videoUpload: { key, percent: 2, fileName: targetName }
