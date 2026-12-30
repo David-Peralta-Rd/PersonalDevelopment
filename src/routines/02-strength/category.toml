@@ -1,12 +1,12 @@
 id = "strength"
 order = 2
-name = "Fuerza"
-title = "Entrenamiento de Fuerza"
-subtitle = "Sobrecarga progresiva, control de tempo y estabilidad estructural"
+name = "Tarde"
+title = "Tarde · Fuerza"
+subtitle = "Entrenamiento principal, sobrecarga progresiva y control de tempo"
 time_window = "12:00 — 20:00"
 start_hour = 12
 end_hour = 20
 accent = "cyan"
 formula = "F = m·a · τ(r)"
-axis_label = "BLK-02 · STR"
+axis_label = "BLK-02 · PM"
 estimated_minutes = 40
