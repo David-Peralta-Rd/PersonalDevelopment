@@ -116,8 +116,8 @@ function renderStepByStepGuide({ folderName, csvName, cfgName, originHint }) {
             </ol>
             <p class="help-text" style="margin-top:8px;">La app crea y sincroniza automáticamente esta estructura en tu Drive:</p>
             <pre class="help-tree mono">${escapeHtml(folderName)}/
-├── ${escapeHtml(csvName)}          (tu progreso diario)
-├── ${escapeHtml(cfgName)}        (tus títulos, horarios, tiempos y ejercicios)
+├── ${escapeHtml(csvName)}
+├── ${escapeHtml(cfgName)}
 └── videos/
     ├── morning/
     ├── strength/

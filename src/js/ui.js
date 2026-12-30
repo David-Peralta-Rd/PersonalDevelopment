@@ -677,7 +677,7 @@ export function createUI({ rootEl, runner, mathCanvas }) {
     return `
       <div class="modal-backdrop is-open" id="detail-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title" data-backdrop="detail">
         <div class="modal-window math-panel">
-          <span class="math-vertex math-vertex--tl">${ex._isCustom ? 'PERSONAL · JSON' : `TOML · ${escapeHtml(ex._sourceFile || '')}`}</span>
+          <span class="math-vertex math-vertex--tl" title="${escapeAttr(ex._sourceFile || '')}">${ex._isCustom ? 'PERSONAL · JSON' : `TOML · ${escapeHtml((ex._sourceFile || '').split('/').pop())}`}</span>
           <span class="math-vertex math-vertex--tr">${escapeHtml(ex.difficulty || '')} · TEMPO ${escapeHtml(ex.tempo || '—')}</span>
           <div class="modal-scroll">
           <div class="modal-header">

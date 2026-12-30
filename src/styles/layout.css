@@ -392,7 +392,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .hero-panel {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -436,18 +436,24 @@
     display: none;
   }
   .hero-panel {
-    padding: 20px 18px;
+    padding: 20px 16px;
     margin-bottom: 24px;
+  }
+  .hero-panel > * {
+    min-width: 0;
   }
   .hero-panel .math-vertex--tr {
     display: none;
   }
   .category-nav {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
   .exercise-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 26px;
+  }
+  .exercise-card {
+    min-width: 0;
   }
 }

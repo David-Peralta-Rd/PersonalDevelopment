@@ -4,7 +4,7 @@
  * Nunca intercepta llamadas externas de autenticación/API (Google OAuth / Drive).
  */
 
-const CACHE_NAME = 'axion-rutina-v4';
+const CACHE_NAME = 'axion-rutina-v5';
 
 const CORE_ASSETS = [
   './',
