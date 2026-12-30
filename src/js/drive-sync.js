@@ -336,12 +336,13 @@ export async function connectDriveSession(clientIdOverride = '') {
 /**
  * Sube el CSV actualizado al archivo existente en Google Drive.
  */
-export async function syncLogsToDrive() {
+export async function syncLogsToDrive({ background = false } = {}) {
   if (!hasActiveToken() || !state.drive.fileId) {
     throw new Error('Sesión de Drive no activa. Conéctate primero.');
   }
 
-  setDriveState({ syncing: true, statusMessage: 'Guardando CSV en Google Drive…' });
+  const reason = background ? 'drive-bg' : 'drive';
+  setDriveState({ syncing: true, statusMessage: 'Guardando CSV en Google Drive…' }, reason);
 
   try {
     const csvBody = logsToCsv(state.logs);
@@ -362,17 +363,23 @@ export async function syncLogsToDrive() {
     }
 
     const videoCount = Object.keys(state.drive.videos || {}).length;
-    setDriveState({
-      syncing: false,
-      dirty: false,
-      lastSyncAt: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
-      statusMessage: `Guardado en Drive (${state.logs.length} filas · ${videoCount} video(s))`
-    });
+    setDriveState(
+      {
+        syncing: false,
+        dirty: false,
+        lastSyncAt: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+        statusMessage: `Guardado en Drive (${state.logs.length} filas · ${videoCount} video(s))`
+      },
+      reason
+    );
   } catch (err) {
-    setDriveState({
-      syncing: false,
-      statusMessage: `No se pudo sincronizar: ${err.message}`
-    });
+    setDriveState(
+      {
+        syncing: false,
+        statusMessage: `No se pudo sincronizar: ${err.message}`
+      },
+      reason
+    );
     throw err;
   }
 }
@@ -380,12 +387,13 @@ export async function syncLogsToDrive() {
 /**
  * Guarda config_personal.json (títulos, horarios, tiempos y ejercicios propios) en Google Drive.
  */
-export async function syncPersonalConfigToDrive() {
+export async function syncPersonalConfigToDrive({ background = false } = {}) {
   if (!hasActiveToken() || !state.drive.configFileId) {
     throw new Error('Sesión de Drive no activa. Conéctate primero.');
   }
 
-  setDriveState({ syncing: true, statusMessage: 'Guardando configuración personal en Drive…' });
+  const reason = background ? 'drive-bg' : 'drive';
+  setDriveState({ syncing: true, statusMessage: 'Guardando configuración personal en Drive…' }, reason);
 
   try {
     const jsonBody = JSON.stringify(
@@ -411,17 +419,23 @@ export async function syncPersonalConfigToDrive() {
       throw new Error(`Drive rechazó el guardado de configuración (${res.status}): ${txt.slice(0, 120)}`);
     }
 
-    setDriveState({
-      syncing: false,
-      configDirty: false,
-      lastSyncAt: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
-      statusMessage: 'Configuración personal sincronizada con Drive'
-    });
+    setDriveState(
+      {
+        syncing: false,
+        configDirty: false,
+        lastSyncAt: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+        statusMessage: 'Configuración personal sincronizada con Drive'
+      },
+      reason
+    );
   } catch (err) {
-    setDriveState({
-      syncing: false,
-      statusMessage: `No se pudo guardar config: ${err.message}`
-    });
+    setDriveState(
+      {
+        syncing: false,
+        statusMessage: `No se pudo guardar config: ${err.message}`
+      },
+      reason
+    );
     throw err;
   }
 }
@@ -432,7 +446,7 @@ export function scheduleConfigAutoSync(onError) {
   if (!hasActiveToken() || !state.drive.configFileId) return;
   if (configAutoSyncTimer) clearTimeout(configAutoSyncTimer);
   configAutoSyncTimer = setTimeout(() => {
-    syncPersonalConfigToDrive().catch((err) => {
+    syncPersonalConfigToDrive({ background: true }).catch((err) => {
       if (onError) onError(err);
     });
   }, 700);
@@ -445,7 +459,7 @@ export function scheduleAutoSync(onError) {
   if (!hasActiveToken() || !state.drive.fileId) return;
   if (autoSyncTimer) clearTimeout(autoSyncTimer);
   autoSyncTimer = setTimeout(() => {
-    syncLogsToDrive().catch((err) => {
+    syncLogsToDrive({ background: true }).catch((err) => {
       if (onError) onError(err);
     });
   }, 900);

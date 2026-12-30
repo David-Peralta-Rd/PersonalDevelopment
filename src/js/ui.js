@@ -109,7 +109,33 @@ export function createUI({ rootEl, runner, mathCanvas }) {
     }
   }
 
-  function render() {
+  function updateDrivePillInPlace() {
+    const pill = rootEl.querySelector('#btn-open-drive');
+    if (!pill) return;
+    pill.classList.toggle('is-connected', Boolean(state.drive.connected));
+    const labelSpan = pill.querySelector('span:last-child');
+    if (labelSpan) {
+      labelSpan.textContent = state.drive.syncing
+        ? 'Drive · Guardando…'
+        : state.drive.connected
+          ? `Drive · Sesión${state.drive.dirty || state.drive.configDirty ? '*' : ''}`
+          : 'Datos / CSV';
+    }
+  }
+
+  function render(reason = 'state') {
+    if (reason === 'drive-bg' && state.loaded) {
+      const active = document.activeElement;
+      const isTypingInForm =
+        Boolean(active) &&
+        rootEl.contains(active) &&
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
+      if (state.configModalOpen || isTypingInForm) {
+        updateDrivePillInPlace();
+        return;
+      }
+    }
+
     if (!state.loaded) {
       rootEl.innerHTML = `
         <div class="app-shell">
@@ -1455,15 +1481,17 @@ export function createUI({ rootEl, runner, mathCanvas }) {
   rootEl.addEventListener('input', (e) => {
     if (e.target.id === 'new-ex-name') {
       updateNewExercisePreview();
+    } else if (e.target.id === 'drive-client-id-input') {
+      state.drive.clientId = e.target.value.trim();
     }
   });
 
-  // Change listeners: Client ID, CSV import, Config JSON import, Local video folder/file, Drive video upload
+  // Change listeners: CSV import, Config JSON import, Local video folder/file, Drive video upload
   rootEl.addEventListener('change', async (e) => {
     if (e.target.id === 'new-ex-cat') {
       updateNewExercisePreview();
     } else if (e.target.id === 'drive-client-id-input') {
-      setDriveState({ clientId: e.target.value.trim() });
+      state.drive.clientId = e.target.value.trim();
     } else if (e.target.id === 'input-import-csv') {
       const file = e.target.files?.[0];
       if (!file) return;

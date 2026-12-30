@@ -78,24 +78,24 @@ export function subscribe(fn) {
   return () => listeners.delete(fn);
 }
 
-export function notify() {
+export function notify(reason = 'state') {
   for (const fn of listeners) {
     try {
-      fn(state);
+      fn(state, reason);
     } catch (err) {
       console.error('[state listener error]', err);
     }
   }
 }
 
-export function setState(patch) {
+export function setState(patch, reason = 'state') {
   Object.assign(state, patch);
-  notify();
+  notify(reason);
 }
 
-export function setDriveState(patch) {
+export function setDriveState(patch, reason = 'drive') {
   Object.assign(state.drive, patch);
-  notify();
+  notify(reason);
 }
 
 function recomputeCategoriesAndSchedule() {

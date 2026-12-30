@@ -283,11 +283,17 @@
   padding: 0;
   overflow: visible;
   background: rgba(9, 14, 24, 0.94);
-  transform: translateY(12px) scale(0.985);
+  transform: translateY(10px);
   transition: transform var(--t-med) var(--ease-out);
 }
 
+.modal-window::before {
+  animation: none;
+}
+
 .modal-scroll {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -307,7 +313,7 @@
 }
 
 .modal-backdrop.is-open .modal-window {
-  transform: translateY(0) scale(1);
+  transform: none;
 }
 
 .modal-header {
@@ -507,21 +513,27 @@
 }
 
 .input {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   padding: 10px 12px;
   border-radius: 9px;
-  border: 1px solid var(--glass-border);
-  background: rgba(5, 9, 17, 0.76);
+  border: 1px solid rgba(196, 218, 245, 0.22);
+  background: rgba(6, 11, 21, 0.88);
   color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: 14px;
   outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: manipulation;
   transition: border-color var(--t-fast) var(--ease-out);
 }
 
 .input:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.18);
 }
 
 .drive-grid {
@@ -994,5 +1006,8 @@
   .faq-answer {
     padding: 0 13px 12px;
     font-size: 13px;
+  }
+  .input {
+    font-size: 16px;
   }
 }

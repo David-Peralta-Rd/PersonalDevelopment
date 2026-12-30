@@ -93,7 +93,7 @@ async function boot() {
   });
 
   ui = createUI({ rootEl, runner, mathCanvas });
-  subscribe(() => ui.render());
+  subscribe((_state, reason) => ui.render(reason));
   ui.render();
 
   try {

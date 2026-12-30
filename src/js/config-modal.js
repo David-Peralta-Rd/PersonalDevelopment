@@ -355,7 +355,7 @@ function renderCreateExerciseTab(categories, activeCategoryId, drive) {
 
         <div class="field" style="margin-bottom:0;">
           <label for="new-ex-name">Nombre del ejercicio * (único en esta carpeta)</label>
-          <input class="input" id="new-ex-name" name="name" type="text" required placeholder="Ej. Pesas en Mancuerna" />
+          <input class="input" id="new-ex-name" name="name" type="text" autocomplete="off" required placeholder="Ej. Pesas en Mancuerna" />
         </div>
 
         <div class="field" style="margin-bottom:0;grid-column:1 / -1;">
@@ -370,7 +370,7 @@ function renderCreateExerciseTab(categories, activeCategoryId, drive) {
 
         <div class="field" style="margin-bottom:0;">
           <label for="new-ex-sub">Subtítulo / enfoque</label>
-          <input class="input" id="new-ex-sub" name="subtitle" type="text" placeholder="Ej. Fuerza controlada de tren superior" />
+          <input class="input" id="new-ex-sub" name="subtitle" type="text" autocomplete="off" placeholder="Ej. Fuerza controlada de tren superior" />
         </div>
 
         <div class="field" style="margin-bottom:0;">
