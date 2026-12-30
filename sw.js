@@ -4,7 +4,7 @@
  * Nunca intercepta llamadas externas de autenticación/API (Google OAuth / Drive).
  */
 
-const CACHE_NAME = 'axion-rutina-v6';
+const CACHE_NAME = 'axion-rutina-v7';
 
 const CORE_ASSETS = [
   './',
@@ -30,7 +30,11 @@ const CORE_ASSETS = [
   './src/js/ui.js',
   './src/config/app.toml',
   './src/data/manifest.json',
-  './src/icons/icon.svg'
+  './src/icons/favicon-32.png',
+  './src/icons/apple-touch-icon.png',
+  './src/icons/icon-192.png',
+  './src/icons/icon-512.png',
+  './src/icons/icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
